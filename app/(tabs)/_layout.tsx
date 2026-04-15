@@ -1,35 +1,71 @@
-import { Tabs } from 'expo-router';
-import React from 'react';
-
-import { HapticTab } from '@/components/haptic-tab';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { Colors } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import { Ionicons } from "@expo/vector-icons";
+import { Tabs } from "expo-router";
 
 export default function TabLayout() {
-  const colorScheme = useColorScheme();
+return (
+<Tabs
+screenOptions={{
+headerStyle: { backgroundColor: "#ffffff" },
+headerTintColor: "#111111",
+tabBarStyle: { backgroundColor: "#ffffff" },
+tabBarActiveTintColor: "#007aff",
+tabBarInactiveTintColor: "#999999",
+}}
+>
+<Tabs.Screen
+name="index"
+options={{
+title: "Dashboard",
+headerTitle: "Dashboard",
+tabBarIcon: ({ color, size }) => (
+<Ionicons name="home-outline" size={size} color={color} />
+),
+}}
+/>
 
-  return (
-    <Tabs
-      screenOptions={{
-        tabBarActiveTintColor: Colors[colorScheme ?? 'light'].tint,
-        headerShown: false,
-        tabBarButton: HapticTab,
-      }}>
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: 'Home',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="house.fill" color={color} />,
-        }}
-      />
-      <Tabs.Screen
-        name="explore"
-        options={{
-          title: 'Explore',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="paperplane.fill" color={color} />,
-        }}
-      />
-    </Tabs>
-  );
+<Tabs.Screen
+name="timesheets"
+options={{
+title: "Timesheets",
+headerTitle: "Timesheets",
+tabBarIcon: ({ color, size }) => (
+<Ionicons name="time-outline" size={size} color={color} />
+),
+}}
+/>
+
+<Tabs.Screen
+name="flha"
+options={{
+title: "FLHA",
+headerTitle: "Today's FLHA",
+tabBarIcon: ({ color, size }) => (
+<Ionicons name="shield-checkmark-outline" size={size} color={color} />
+),
+}}
+/>
+
+<Tabs.Screen
+name="documents"
+options={{
+title: "Documents",
+headerTitle: "Documents",
+tabBarIcon: ({ color, size }) => (
+<Ionicons name="document-text-outline" size={size} color={color} />
+),
+}}
+/>
+
+<Tabs.Screen
+name="profile"
+options={{
+title: "Profile",
+headerTitle: "Profile",
+tabBarIcon: ({ color, size }) => (
+<Ionicons name="person-outline" size={size} color={color} />
+),
+}}
+/>
+</Tabs>
+);
 }

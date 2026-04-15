@@ -1,0 +1,110 @@
+import { router } from "expo-router";
+import { useState } from "react";
+import {
+    Alert,
+    StyleSheet,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View,
+} from "react-native";
+import { supabase } from "../lib/supabase";
+
+export default function LoginScreen() {
+const [email, setEmail] = useState("");
+const [password, setPassword] = useState("");
+const [loading, setLoading] = useState(false);
+
+async function handleLogin() {
+if (!email || !password) {
+Alert.alert("Missing info", "Enter email and password");
+return;
+}
+
+setLoading(true);
+
+const { error } = await supabase.auth.signInWithPassword({
+email,
+password,
+});
+
+setLoading(false);
+
+if (error) {
+Alert.alert("Login failed", error.message);
+return;
+}
+
+router.replace("/(tabs)");
+}
+
+return (
+<View style={styles.container}>
+<Text style={styles.title}>Worker Login</Text>
+<Text style={styles.subtitle}>Sign in to continue</Text>
+
+<TextInput
+style={styles.input}
+placeholder="Email"
+autoCapitalize="none"
+keyboardType="email-address"
+value={email}
+onChangeText={setEmail}
+/>
+
+<TextInput
+style={styles.input}
+placeholder="Password"
+secureTextEntry
+value={password}
+onChangeText={setPassword}
+/>
+
+<TouchableOpacity style={styles.button} onPress={handleLogin} disabled={loading}>
+<Text style={styles.buttonText}>
+{loading ? "Signing in..." : "Login"}
+</Text>
+</TouchableOpacity>
+</View>
+);
+}
+
+const styles = StyleSheet.create({
+container: {
+flex: 1,
+backgroundColor: "#f7f7f7",
+padding: 24,
+justifyContent: "center",
+},
+title: {
+fontSize: 28,
+fontWeight: "700",
+marginBottom: 8,
+color: "#111",
+},
+subtitle: {
+fontSize: 16,
+color: "#666",
+marginBottom: 24,
+},
+input: {
+backgroundColor: "#fff",
+borderRadius: 10,
+padding: 14,
+marginBottom: 12,
+borderWidth: 1,
+borderColor: "#ddd",
+},
+button: {
+backgroundColor: "#111",
+padding: 16,
+borderRadius: 10,
+alignItems: "center",
+marginTop: 10,
+},
+buttonText: {
+color: "#fff",
+fontWeight: "700",
+fontSize: 16,
+},
+});
