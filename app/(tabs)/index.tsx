@@ -1112,14 +1112,11 @@ return (
         </View>
       )}
 
-      {!isPrivileged() && (
+      {!isPrivileged() && (latestDriversRequest || latestTicketRequest) && (
         <Card style={styles.card}>
           <ThemedText style={styles.sectionLabel}>Document Requests</ThemedText>
-          {!latestDriversRequest && !latestTicketRequest ? (
-            <ThemedText style={styles.emptyText}>No pending document requests right now.</ThemedText>
-          ) : (
-            <>
-              {latestDriversRequest && (
+          <>
+            {latestDriversRequest && (
                 <View style={styles.docRequestItem}>
                   <ThemedText style={styles.docRequestTitle}>{documentTypeLabel("drivers_license")}</ThemedText>
                   <ThemedText style={styles.docRequestStatus}>Status: {latestDriversRequest.status}</ThemedText>
@@ -1143,8 +1140,7 @@ return (
                   )}
                 </View>
               )}
-            </>
-          )}
+          </>
           <TouchableOpacity
             style={styles.docRequestButton}
             onPress={() => router.push("/(tabs)/documents")}

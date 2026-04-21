@@ -7,7 +7,7 @@ export function LogoHeader() {
   return (
     <View style={styles.container}>
       <View style={styles.logo}>
-        <Ionicons name="briefcase-outline" size={40} color="#2563eb" />
+        <Ionicons name="construct-outline" size={40} color="#2563eb" />
       </View>
       <ThemedText type="title" style={styles.title}>
         Workforce App

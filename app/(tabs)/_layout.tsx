@@ -77,7 +77,7 @@ options={{
 title: "Dashboard",
 headerTitle: "Dashboard",
 tabBarIcon: ({ color, size }) => (
-<Ionicons name="construct-outline" size={size} color={color} />
+<Ionicons name="hammer-outline" size={size} color={color} />
 ),
 }}
 />
