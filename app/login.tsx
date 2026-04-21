@@ -10,6 +10,8 @@ import {
 } from "react-native";
 import { supabase } from "../lib/supabase";
 
+const PASSWORD_RESET_REDIRECT_TO = "saveonlabourmobile://set-password";
+
 export default function LoginScreen() {
 const [email, setEmail] = useState("");
 const [password, setPassword] = useState("");
@@ -28,6 +30,11 @@ email,
 password,
 });
 
+if (!error) {
+// Best effort: attach this auth user to their employee row for RLS-backed access.
+await supabase.rpc("link_employee_to_auth_user");
+}
+
 setLoading(false);
 
 if (error) {
@@ -36,6 +43,33 @@ return;
 }
 
 router.replace("/(tabs)");
+}
+
+async function handleForgotPassword() {
+const normalizedEmail = email.trim().toLowerCase();
+
+if (!normalizedEmail) {
+Alert.alert("Email required", "Enter your email first, then tap Forgot Password.");
+return;
+}
+
+setLoading(true);
+
+const { error } = await supabase.auth.resetPasswordForEmail(normalizedEmail, {
+redirectTo: PASSWORD_RESET_REDIRECT_TO,
+});
+
+setLoading(false);
+
+if (error) {
+Alert.alert("Reset failed", error.message);
+return;
+}
+
+Alert.alert(
+"Check your email",
+"We sent a password reset link. Open it on your phone to set a new password in the app."
+);
 }
 
 return (
@@ -59,6 +93,10 @@ secureTextEntry
 value={password}
 onChangeText={setPassword}
 />
+
+<TouchableOpacity style={styles.linkButton} onPress={handleForgotPassword} disabled={loading}>
+<Text style={styles.linkButtonText}>Forgot Password?</Text>
+</TouchableOpacity>
 
 <TouchableOpacity style={styles.button} onPress={handleLogin} disabled={loading}>
 <Text style={styles.buttonText}>
@@ -106,5 +144,16 @@ buttonText: {
 color: "#fff",
 fontWeight: "700",
 fontSize: 16,
+},
+linkButton: {
+alignSelf: "flex-end",
+marginTop: -4,
+marginBottom: 8,
+paddingVertical: 6,
+},
+linkButtonText: {
+color: "#2563eb",
+fontWeight: "600",
+fontSize: 14,
 },
 });

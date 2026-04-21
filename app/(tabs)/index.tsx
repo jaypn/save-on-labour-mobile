@@ -13,6 +13,9 @@ import {
     TouchableOpacity,
     View,
 } from "react-native";
+import { Card } from "../../components/Card";
+import { ThemedText } from "../../components/themed-text";
+import { LogoHeader } from "../../components/LogoHeader";
 import { supabase } from "../../lib/supabase";
 
 type WorkerLog = {
@@ -1006,180 +1009,192 @@ activeOpacity={0.8}
 }
 
 return (
-<>
-<ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
-<Text style={styles.title}>Dashboard</Text>
-<Text style={styles.welcome}>Welcome back</Text>
-<Text style={styles.name}>{fullName}</Text>
+  <>
+    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+      <LogoHeader />
 
-<View style={styles.card}>
-<Text style={styles.sectionTitle}>Today</Text>
-<Text style={styles.cardText}>Status: {status}</Text>
-<Text style={styles.cardText}>
-Shift Start: {formatTimeLabel(jobsite?.shift_start_time || null)}
-</Text>
-<Text style={styles.cardText}>
-Shift End: {formatTimeLabel(jobsite?.shift_end_time || null)}
-</Text>
+      {/* Header */}
+      <Card style={styles.headerCard}>
+        <ThemedText type="title" style={styles.title}>Dashboard</ThemedText>
+        <ThemedText style={styles.subtitle}>Welcome back, {fullName}</ThemedText>
+      </Card>
 
-{currentPeriod && (
-<>
-<Text style={styles.periodText}>
-Current Pay Period: {formatDateLabel(currentPeriod.start_date)} to{" "}
-{formatDateLabel(currentPeriod.end_date)}
-</Text>
-<Text style={styles.periodText}>
-Pay Date: {formatDateLabel(currentPeriod.pay_date)}
-</Text>
-</>
-)}
-</View>
+      {/* Today */}
+      <Card style={styles.card}>
+        <ThemedText style={styles.sectionLabel}>Today</ThemedText>
+        <View style={styles.row}>
+          <ThemedText style={styles.label}>Status</ThemedText>
+          <ThemedText style={styles.value}>{status}</ThemedText>
+        </View>
+        <View style={styles.row}>
+          <ThemedText style={styles.label}>Shift Start</ThemedText>
+          <ThemedText style={styles.value}>{formatTimeLabel(jobsite?.shift_start_time || null)}</ThemedText>
+        </View>
+        <View style={styles.row}>
+          <ThemedText style={styles.label}>Shift End</ThemedText>
+          <ThemedText style={styles.value}>{formatTimeLabel(jobsite?.shift_end_time || null)}</ThemedText>
+        </View>
+        {currentPeriod && (
+          <>
+            <View style={styles.row}>
+              <ThemedText style={styles.label}>Pay Period</ThemedText>
+              <ThemedText style={styles.value}>
+                {formatDateLabel(currentPeriod.start_date)} – {formatDateLabel(currentPeriod.end_date)}
+              </ThemedText>
+            </View>
+            <View style={styles.row}>
+              <ThemedText style={styles.label}>Pay Date</ThemedText>
+              <ThemedText style={styles.value}>{formatDateLabel(currentPeriod.pay_date)}</ThemedText>
+            </View>
+          </>
+        )}
+      </Card>
 
-<View style={styles.card}>
-  <Text style={styles.sectionTitle}>Assigned Jobsite</Text>
+      {/* Jobsite */}
+      <Card style={styles.card}>
+        <ThemedText style={styles.sectionLabel}>Assigned Jobsite</ThemedText>
+        {jobsite ? (
+          <>
+            <ThemedText style={styles.jobsiteName}>{jobsite.name}</ThemedText>
+            <TouchableOpacity onPress={handleAddressPress} activeOpacity={0.7}>
+              <ThemedText style={styles.addressLink}>{jobsite.address}</ThemedText>
+            </TouchableOpacity>
+            <View style={styles.row}>
+              <ThemedText style={styles.label}>Shift</ThemedText>
+              <ThemedText style={styles.value}>
+                {formatTimeLabel(jobsite.shift_start_time)} – {formatTimeLabel(jobsite.shift_end_time)}
+              </ThemedText>
+            </View>
+            <View style={styles.row}>
+              <ThemedText style={styles.label}>Safety checklist</ThemedText>
+              <ThemedText style={[styles.value, isSafetyCompleteForToday() ? styles.successText : styles.pendingText]}>
+                {isSafetyCompleteForToday() ? "Completed" : "Pending"}
+              </ThemedText>
+            </View>
+            <View style={styles.row}>
+              <ThemedText style={styles.label}>FLHA today</ThemedText>
+              <ThemedText style={[styles.value, isFlhaCompleteForToday() ? styles.successText : styles.pendingText]}>
+                {isFlhaCompleteForToday() ? "Completed" : "Pending"}
+              </ThemedText>
+            </View>
+          </>
+        ) : (
+          <ThemedText style={styles.warningText}>No jobsite assigned.</ThemedText>
+        )}
+      </Card>
+      {!isPrivileged() && flhaRequired && !flhaAcknowledgedToday && (
+        <TouchableOpacity
+          style={styles.infoBanner}
+          onPress={() => router.push("/(tabs)/flha")}
+          activeOpacity={0.8}
+        >
+          <ThemedText style={styles.infoBannerText}>
+            FLHA acknowledgment is required before clock-in. Tap here to complete FLHA.
+          </ThemedText>
+        </TouchableOpacity>
+      )}
+      {!isPrivileged() && !isSafetyCompleteForToday() && (
+        <View style={styles.infoBanner}>
+          <ThemedText style={styles.infoBannerText}>
+            Complete today’s safety checklist before clocking in.
+          </ThemedText>
+        </View>
+      )}
+      {!isPrivileged() && adminLockoutActiveToday && (
+        <View style={styles.adminLockBanner}>
+          <ThemedText style={styles.adminLockBannerTitle}>Clock-in locked by admin</ThemedText>
+          <ThemedText style={styles.adminLockBannerText}>
+            Clocked out at {formatDateTimeShort(adminLockout.at)}.
+          </ThemedText>
+          {!!adminLockout.note && (
+            <ThemedText style={styles.adminLockBannerText}>Reason: {adminLockout.note}</ThemedText>
+          )}
+        </View>
+      )}
 
-  {jobsite ? (
-    <>
-      <Text style={styles.jobsiteName}>{jobsite.name}</Text>
+      {!isPrivileged() && (
+        <Card style={styles.card}>
+          <ThemedText style={styles.sectionLabel}>Document Requests</ThemedText>
+          {!latestDriversRequest && !latestTicketRequest ? (
+            <ThemedText style={styles.emptyText}>No pending document requests right now.</ThemedText>
+          ) : (
+            <>
+              {latestDriversRequest && (
+                <View style={styles.docRequestItem}>
+                  <ThemedText style={styles.docRequestTitle}>{documentTypeLabel("drivers_license")}</ThemedText>
+                  <ThemedText style={styles.docRequestStatus}>Status: {latestDriversRequest.status}</ThemedText>
+                  <ThemedText style={styles.docRequestMeta}>
+                    Requested: {formatDateTimeShort(latestDriversRequest.requested_at)}
+                  </ThemedText>
+                  {!!latestDriversRequest.request_note && (
+                    <ThemedText style={styles.docRequestMeta}>Note: {latestDriversRequest.request_note}</ThemedText>
+                  )}
+                </View>
+              )}
+              {latestTicketRequest && (
+                <View style={styles.docRequestItem}>
+                  <ThemedText style={styles.docRequestTitle}>{documentTypeLabel("construction_ticket")}</ThemedText>
+                  <ThemedText style={styles.docRequestStatus}>Status: {latestTicketRequest.status}</ThemedText>
+                  <ThemedText style={styles.docRequestMeta}>
+                    Requested: {formatDateTimeShort(latestTicketRequest.requested_at)}
+                  </ThemedText>
+                  {!!latestTicketRequest.request_note && (
+                    <ThemedText style={styles.docRequestMeta}>Note: {latestTicketRequest.request_note}</ThemedText>
+                  )}
+                </View>
+              )}
+            </>
+          )}
+          <TouchableOpacity
+            style={styles.docRequestButton}
+            onPress={() => router.push("/(tabs)/documents")}
+            activeOpacity={0.8}
+          >
+            <ThemedText style={styles.docRequestButtonText}>Open Documents</ThemedText>
+          </TouchableOpacity>
+        </Card>
+      )}
 
-      <TouchableOpacity onPress={handleAddressPress} activeOpacity={0.7}>
-        <Text style={styles.addressLink}>{jobsite.address}</Text>
+      <TouchableOpacity
+        style={[
+          styles.clockIn,
+          status === "Clocked in" || workerBlocked || adminLockoutActiveToday ? styles.disabledButton : null,
+        ]}
+        onPress={handleClockIn}
+        disabled={status === "Clocked in" || loading || workerBlocked || adminLockoutActiveToday}
+      >
+        <ThemedText style={styles.btnText}>
+          {status === "Clocked in" ? "Already Clocked In" : "Clock In"}
+        </ThemedText>
       </TouchableOpacity>
 
-      <Text style={styles.cardText}>
-        Shift: {formatTimeLabel(jobsite.shift_start_time)} to{" "}
-        {formatTimeLabel(jobsite.shift_end_time)}
-      </Text>
-
-      <Text
+      <TouchableOpacity
         style={[
-          styles.cardText,
-          isSafetyCompleteForToday()
-            ? styles.successText
-            : styles.pendingText,
+          styles.clockOut,
+          status !== "Clocked in" ? styles.disabledLightButton : null,
         ]}
+        onPress={handleClockOut}
+        disabled={status !== "Clocked in" || loading}
       >
-        Safety checklist today:{" "}
-        {isSafetyCompleteForToday() ? "Completed" : "Pending"}
-      </Text>
+        <ThemedText style={styles.clockOutText}>Clock Out</ThemedText>
+      </TouchableOpacity>
 
-      <Text
-        style={[
-          styles.cardText,
-          isFlhaCompleteForToday() ? styles.successText : styles.pendingText,
-        ]}
-      >
-        FLHA today: {isFlhaCompleteForToday() ? "Completed" : "Pending"}
-      </Text>
-    </>
-  ) : (
-    <Text style={styles.warningText}>No jobsite assigned.</Text>
-  )}
-</View>
-{!isPrivileged() && flhaRequired && !flhaAcknowledgedToday && (
-<TouchableOpacity
-style={styles.infoBanner}
-onPress={() => router.push("/(tabs)/flha")}
-activeOpacity={0.8}
->
-<Text style={styles.infoBannerText}>
-FLHA acknowledgment is required before clock-in. Tap here to complete FLHA.
-</Text>
-</TouchableOpacity>
-)}
-{!isPrivileged() && !isSafetyCompleteForToday() && (
-<View style={styles.infoBanner}>
-<Text style={styles.infoBannerText}>
-Complete today’s safety checklist before clocking in.
-</Text>
-</View>
-)}
-{!isPrivileged() && adminLockoutActiveToday && (
-<View style={styles.adminLockBanner}>
-<Text style={styles.adminLockBannerTitle}>Clock-in locked by admin</Text>
-<Text style={styles.adminLockBannerText}>
-Clocked out at {formatDateTimeShort(adminLockout.at)}.
-</Text>
-{!!adminLockout.note && (
-<Text style={styles.adminLockBannerText}>Reason: {adminLockout.note}</Text>
-)}
-</View>
-)}
-
-{!isPrivileged() && (
-<View style={styles.card}>
-<Text style={styles.sectionTitle}>Document Requests</Text>
-{!latestDriversRequest && !latestTicketRequest ? (
-<Text style={styles.cardText}>No pending document requests right now.</Text>
-) : (
-<>
-{latestDriversRequest && (
-<View style={styles.docRequestItem}>
-<Text style={styles.docRequestTitle}>{documentTypeLabel("drivers_license")}</Text>
-<Text style={styles.docRequestStatus}>Status: {latestDriversRequest.status}</Text>
-<Text style={styles.docRequestMeta}>
-Requested: {formatDateTimeShort(latestDriversRequest.requested_at)}
-</Text>
-{!!latestDriversRequest.request_note && (
-<Text style={styles.docRequestMeta}>Note: {latestDriversRequest.request_note}</Text>
-)}
-</View>
-)}
-{latestTicketRequest && (
-<View style={styles.docRequestItem}>
-<Text style={styles.docRequestTitle}>{documentTypeLabel("construction_ticket")}</Text>
-<Text style={styles.docRequestStatus}>Status: {latestTicketRequest.status}</Text>
-<Text style={styles.docRequestMeta}>
-Requested: {formatDateTimeShort(latestTicketRequest.requested_at)}
-</Text>
-{!!latestTicketRequest.request_note && (
-<Text style={styles.docRequestMeta}>Note: {latestTicketRequest.request_note}</Text>
-)}
-</View>
-)}
-</>
-)}
-<TouchableOpacity
-style={styles.docRequestButton}
-onPress={() => router.push("/(tabs)/documents")}
-activeOpacity={0.8}
->
-<Text style={styles.docRequestButtonText}>Open Documents</Text>
-</TouchableOpacity>
-</View>
-)}
-
-<TouchableOpacity
-style={[
-styles.clockIn,
-status === "Clocked in" || workerBlocked || adminLockoutActiveToday ? styles.disabledButton : null,
-]}
-onPress={handleClockIn}
-disabled={status === "Clocked in" || loading || workerBlocked || adminLockoutActiveToday}
->
-<Text style={styles.btnText}>
-{status === "Clocked in" ? "Already Clocked In" : "Clock In"}
-</Text>
-</TouchableOpacity>
-
-<TouchableOpacity
-style={[
-styles.clockOut,
-status !== "Clocked in" ? styles.disabledLightButton : null,
-]}
-onPress={handleClockOut}
-disabled={status !== "Clocked in" || loading}
->
-<Text style={styles.clockOutText}>Clock Out</Text>
-</TouchableOpacity>
-
-<View style={styles.card}>
-<Text style={styles.sectionTitle}>Quick Info</Text>
-<Text style={styles.cardText}>Hours this pay period: {hoursThisPeriod}</Text>
-<Text style={styles.cardText}>Role: {employee?.role || "Not set"}</Text>
-<Text style={styles.cardText}>Status: {employee?.status || "Not set"}</Text>
-</View>
-</ScrollView>
+      <Card style={styles.card}>
+        <ThemedText style={styles.sectionLabel}>Quick Info</ThemedText>
+        <View style={styles.row}>
+          <ThemedText style={styles.label}>Hours this period</ThemedText>
+          <ThemedText style={styles.value}>{hoursThisPeriod}</ThemedText>
+        </View>
+        <View style={styles.row}>
+          <ThemedText style={styles.label}>Role</ThemedText>
+          <ThemedText style={styles.value}>{employee?.role || "Not set"}</ThemedText>
+        </View>
+        <View style={styles.row}>
+          <ThemedText style={styles.label}>Status</ThemedText>
+          <ThemedText style={styles.value}>{employee?.status || "Not set"}</ThemedText>
+        </View>
+      </Card>
+    </ScrollView>
 
 <Modal
 visible={showSafetyChecklist}
@@ -1293,285 +1308,290 @@ return `${hours.toFixed(2)} hrs`;
 }
 
 const styles = StyleSheet.create({
-container: {
-flex: 1,
-backgroundColor: "#f7f7f7",
-},
-contentContainer: {
-padding: 20,
-paddingBottom: 40,
-},
-title: {
-textAlign: "center",
-fontSize: 20,
-marginBottom: 10,
-color: "#111",
-fontWeight: "600",
-},
-welcome: {
-color: "#777",
-marginBottom: 4,
-fontSize: 18,
-},
-name: {
-fontSize: 28,
-fontWeight: "700",
-marginBottom: 20,
-color: "#111",
-},
-
-addressLink: {
-  fontSize: 16,
-  color: "#2563EB",
-  textDecorationLine: "underline",
-  marginBottom: 8,
-},
-
-card: {
-backgroundColor: "#fff",
-padding: 20,
-borderRadius: 18,
-marginBottom: 20,
-borderWidth: 1,
-borderColor: "#e5e5e5",
-},
-sectionTitle: {
-fontWeight: "700",
-marginBottom: 8,
-color: "#111",
-fontSize: 16,
-},
-periodText: {
-marginTop: 6,
-color: "#444",
-fontSize: 15,
-},
-cardText: {
-marginTop: 6,
-color: "#444",
-fontSize: 15,
-},
-jobsiteName: {
-fontSize: 18,
-fontWeight: "700",
-color: "#111",
-marginBottom: 8,
-},
-warningText: {
-marginTop: 10,
-color: "#b45309",
-fontWeight: "600",
-fontSize: 14,
-},
-pendingText: {
-color: "#b45309",
-fontWeight: "600",
-},
-successText: {
-color: "#15803d",
-fontWeight: "600",
-},
-infoBanner: {
-backgroundColor: "#fff7ed",
-borderWidth: 1,
-borderColor: "#fdba74",
-padding: 14,
-borderRadius: 14,
-marginBottom: 16,
-},
-infoBannerText: {
-color: "#9a3412",
-fontSize: 14,
-fontWeight: "600",
-},
-adminLockBanner: {
-backgroundColor: "#fef2f2",
-borderWidth: 1,
-borderColor: "#fca5a5",
-padding: 14,
-borderRadius: 14,
-marginBottom: 16,
-},
-adminLockBannerTitle: {
-color: "#991b1b",
-fontSize: 15,
-fontWeight: "700",
-marginBottom: 6,
-},
-adminLockBannerText: {
-color: "#7f1d1d",
-fontSize: 14,
-fontWeight: "600",
-},
-docRequestItem: {
-marginTop: 10,
-padding: 12,
-borderWidth: 1,
-borderColor: "#e5e7eb",
-borderRadius: 10,
-backgroundColor: "#f9fafb",
-},
-docRequestTitle: {
-fontSize: 14,
-fontWeight: "700",
-color: "#111827",
-},
-docRequestStatus: {
-marginTop: 4,
-fontSize: 13,
-fontWeight: "600",
-color: "#1f2937",
-textTransform: "capitalize",
-},
-docRequestMeta: {
-marginTop: 3,
-fontSize: 12,
-color: "#4b5563",
-},
-docRequestButton: {
-marginTop: 12,
-backgroundColor: "#111827",
-paddingVertical: 12,
-borderRadius: 10,
-alignItems: "center",
-},
-docRequestButtonText: {
-color: "#fff",
-fontSize: 14,
-fontWeight: "700",
-},
-checkRow: {
-flexDirection: "row",
-alignItems: "center",
-paddingVertical: 12,
-paddingHorizontal: 12,
-borderWidth: 1,
-borderColor: "#e5e5e5",
-borderRadius: 12,
-marginBottom: 10,
-backgroundColor: "#fff",
-},
-checkRowActive: {
-borderColor: "#111",
-backgroundColor: "#f3f4f6",
-},
-checkBox: {
-width: 24,
-height: 24,
-borderWidth: 1,
-borderColor: "#999",
-borderRadius: 6,
-marginRight: 12,
-alignItems: "center",
-justifyContent: "center",
-backgroundColor: "#fff",
-},
-checkBoxActive: {
-backgroundColor: "#111",
-borderColor: "#111",
-},
-checkMark: {
-color: "#fff",
-fontWeight: "700",
-},
-checkLabel: {
-flex: 1,
-color: "#222",
-fontSize: 15,
-},
-clockIn: {
-backgroundColor: "#000",
-padding: 16,
-borderRadius: 12,
-marginBottom: 10,
-alignItems: "center",
-},
-clockOut: {
-backgroundColor: "#fff",
-padding: 16,
-borderRadius: 12,
-alignItems: "center",
-borderWidth: 1,
-borderColor: "#d1d5db",
-marginBottom: 20,
-},
-disabledButton: {
-backgroundColor: "#a3a3a3",
-},
-disabledLightButton: {
-backgroundColor: "#f3f4f6",
-},
-btnText: {
-color: "#fff",
-fontWeight: "700",
-fontSize: 18,
-},
-clockOutText: {
-color: "#111",
-fontWeight: "700",
-fontSize: 18,
-},
-modalOverlay: {
-flex: 1,
-backgroundColor: "rgba(0,0,0,0.45)",
-justifyContent: "flex-end",
-},
-modalCard: {
-backgroundColor: "#fff",
-borderTopLeftRadius: 24,
-borderTopRightRadius: 24,
-paddingTop: 20,
-paddingHorizontal: 20,
-paddingBottom: 26,
-maxHeight: "85%",
-},
-modalTitle: {
-fontSize: 22,
-fontWeight: "700",
-color: "#111",
-marginBottom: 6,
-},
-modalSubtitle: {
-fontSize: 14,
-color: "#666",
-marginBottom: 16,
-lineHeight: 20,
-},
-modalScroll: {
-maxHeight: 430,
-},
-modalScrollContent: {
-paddingBottom: 8,
-},
-modalActions: {
-flexDirection: "row",
-gap: 12,
-marginTop: 14,
-},
-modalSecondaryButton: {
-flex: 1,
-backgroundColor: "#fff",
-borderWidth: 1,
-borderColor: "#d1d5db",
-paddingVertical: 15,
-borderRadius: 12,
-alignItems: "center",
-},
-modalSecondaryButtonText: {
-color: "#111",
-fontWeight: "700",
-fontSize: 16,
-},
-modalPrimaryButton: {
-flex: 1,
-backgroundColor: "#000",
-paddingVertical: 15,
-borderRadius: 12,
-alignItems: "center",
-},
-modalPrimaryButtonText: {
-color: "#fff",
-fontWeight: "700",
-fontSize: 16,
-},
+  container: {
+    flex: 1,
+    backgroundColor: "#f8fafc",
+  },
+  content: {
+    padding: 16,
+    gap: 16,
+    paddingBottom: 40,
+  },
+  headerCard: {
+    backgroundColor: "#ffffff",
+    borderRadius: 24,
+    padding: 20,
+    borderWidth: 1,
+    borderColor: "#e2e8f0",
+  },
+  title: {
+    fontSize: 28,
+    fontWeight: "700",
+    color: "#0f172a",
+  },
+  subtitle: {
+    marginTop: 6,
+    fontSize: 15,
+    color: "#64748b",
+  },
+  card: {
+    backgroundColor: "#fff",
+    borderRadius: 16,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: "#e7e7e7",
+  },
+  sectionLabel: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: "#4b5563",
+    marginBottom: 12,
+  },
+  row: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    gap: 12,
+    marginBottom: 8,
+  },
+  label: {
+    fontSize: 14,
+    color: "#666",
+    flex: 1,
+  },
+  value: {
+    fontSize: 14,
+    color: "#111",
+    fontWeight: "500",
+    flex: 1,
+    textAlign: "right",
+  },
+  jobsiteName: {
+    fontSize: 17,
+    fontWeight: "700",
+    color: "#111",
+    marginBottom: 6,
+  },
+  addressLink: {
+    fontSize: 14,
+    color: "#2563eb",
+    textDecorationLine: "underline",
+    marginBottom: 10,
+  },
+  warningText: {
+    fontSize: 14,
+    color: "#b45309",
+    fontWeight: "600",
+  },
+  pendingText: {
+    color: "#b45309",
+    fontWeight: "600",
+  },
+  successText: {
+    color: "#15803d",
+    fontWeight: "600",
+  },
+  emptyText: {
+    fontSize: 14,
+    color: "#666",
+    marginTop: 4,
+  },
+  infoBanner: {
+    backgroundColor: "#fff7ed",
+    borderWidth: 1,
+    borderColor: "#fdba74",
+    padding: 14,
+    borderRadius: 14,
+  },
+  infoBannerText: {
+    color: "#9a3412",
+    fontSize: 14,
+    fontWeight: "600",
+  },
+  adminLockBanner: {
+    backgroundColor: "#fef2f2",
+    borderWidth: 1,
+    borderColor: "#fca5a5",
+    padding: 14,
+    borderRadius: 14,
+  },
+  adminLockBannerTitle: {
+    color: "#991b1b",
+    fontSize: 15,
+    fontWeight: "700",
+    marginBottom: 6,
+  },
+  adminLockBannerText: {
+    color: "#7f1d1d",
+    fontSize: 14,
+    fontWeight: "600",
+  },
+  docRequestItem: {
+    marginTop: 10,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: "#e5e7eb",
+    borderRadius: 10,
+    backgroundColor: "#f9fafb",
+  },
+  docRequestTitle: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: "#111827",
+  },
+  docRequestStatus: {
+    marginTop: 4,
+    fontSize: 13,
+    fontWeight: "600",
+    color: "#1f2937",
+  },
+  docRequestMeta: {
+    marginTop: 3,
+    fontSize: 12,
+    color: "#4b5563",
+  },
+  docRequestButton: {
+    marginTop: 12,
+    backgroundColor: "#0f172a",
+    paddingVertical: 12,
+    borderRadius: 12,
+    alignItems: "center",
+  },
+  docRequestButtonText: {
+    color: "#fff",
+    fontSize: 14,
+    fontWeight: "700",
+  },
+  clockIn: {
+    backgroundColor: "#2563eb",
+    padding: 16,
+    borderRadius: 16,
+    alignItems: "center",
+  },
+  clockOut: {
+    backgroundColor: "#fff",
+    padding: 16,
+    borderRadius: 16,
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "#d1d5db",
+  },
+  disabledButton: {
+    backgroundColor: "#a3a3a3",
+  },
+  disabledLightButton: {
+    backgroundColor: "#f3f4f6",
+  },
+  btnText: {
+    color: "#fff",
+    fontWeight: "700",
+    fontSize: 18,
+  },
+  clockOutText: {
+    color: "#111",
+    fontWeight: "700",
+    fontSize: 18,
+  },
+  // Modal
+  checkRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 12,
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    borderColor: "#e5e5e5",
+    borderRadius: 12,
+    marginBottom: 10,
+    backgroundColor: "#fff",
+  },
+  checkRowActive: {
+    borderColor: "#111",
+    backgroundColor: "#f3f4f6",
+  },
+  checkBox: {
+    width: 24,
+    height: 24,
+    borderWidth: 1,
+    borderColor: "#999",
+    borderRadius: 6,
+    marginRight: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#fff",
+  },
+  checkBoxActive: {
+    backgroundColor: "#111",
+    borderColor: "#111",
+  },
+  checkMark: {
+    color: "#fff",
+    fontWeight: "700",
+  },
+  checkLabel: {
+    flex: 1,
+    color: "#222",
+    fontSize: 15,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.45)",
+    justifyContent: "flex-end",
+  },
+  modalCard: {
+    backgroundColor: "#fff",
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingTop: 20,
+    paddingHorizontal: 20,
+    paddingBottom: 26,
+    maxHeight: "85%",
+  },
+  modalTitle: {
+    fontSize: 22,
+    fontWeight: "700",
+    color: "#111",
+    marginBottom: 6,
+  },
+  modalSubtitle: {
+    fontSize: 14,
+    color: "#666",
+    marginBottom: 16,
+    lineHeight: 20,
+  },
+  modalScroll: {
+    maxHeight: 430,
+  },
+  modalScrollContent: {
+    paddingBottom: 8,
+  },
+  modalActions: {
+    flexDirection: "row",
+    gap: 12,
+    marginTop: 14,
+  },
+  modalSecondaryButton: {
+    flex: 1,
+    backgroundColor: "#fff",
+    borderWidth: 1,
+    borderColor: "#d1d5db",
+    paddingVertical: 15,
+    borderRadius: 12,
+    alignItems: "center",
+  },
+  modalSecondaryButtonText: {
+    color: "#111",
+    fontWeight: "700",
+    fontSize: 16,
+  },
+  modalPrimaryButton: {
+    flex: 1,
+    backgroundColor: "#000",
+    paddingVertical: 15,
+    borderRadius: 12,
+    alignItems: "center",
+  },
+  modalPrimaryButtonText: {
+    color: "#fff",
+    fontWeight: "700",
+    fontSize: 16,
+  },
 });

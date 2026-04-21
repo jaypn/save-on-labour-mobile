@@ -32,6 +32,10 @@ function validatePassword(value: string) {
   return value.length >= 8;
 }
 
+function normalizeOtpType(value?: string): "invite" | "recovery" {
+  return value === "invite" ? "invite" : "recovery";
+}
+
 export default function SetPasswordScreen() {
   const params = useLocalSearchParams<ResetParams>();
   const [password, setPassword] = useState("");
@@ -41,6 +45,8 @@ export default function SetPasswordScreen() {
   const [message, setMessage] = useState("");
   const [ready, setReady] = useState(false);
   const [loading, setLoading] = useState(false);
+  // true once we know the user was NOT invited/reset — blocks the form
+  const [noToken, setNoToken] = useState(false);
 
   const errorFromLink = useMemo(() => {
     const base = decodeParam(params.error_description) || decodeParam(params.error);
@@ -76,10 +82,10 @@ export default function SetPasswordScreen() {
         return;
       }
 
-      if (tokenHash && (!type || type === "recovery")) {
+      if (tokenHash) {
         const { error } = await supabase.auth.verifyOtp({
           token_hash: tokenHash,
-          type: "recovery",
+          type: normalizeOtpType(type),
         });
 
         if (error) {
@@ -91,10 +97,8 @@ export default function SetPasswordScreen() {
         return;
       }
 
-      const { data } = await supabase.auth.getSession();
-      if (mounted && data.session) {
-        setReady(true);
-      }
+      // No token params at all — this screen requires an invite or reset link.
+      if (mounted) setNoToken(true);
     }
 
     bootstrapRecoverySession();
@@ -136,14 +140,29 @@ export default function SetPasswordScreen() {
       return;
     }
 
-    Alert.alert("Password updated", "You can now sign in with your new password.");
-    router.replace("/login");
+    await supabase.rpc("link_employee_to_auth_user");
+    Alert.alert("Password updated", "Welcome! Taking you into the app now.");
+    router.replace("/(tabs)");
+  }
+
+  if (noToken) {
+    return (
+      <View style={styles.container}>
+        <Text style={styles.title}>No invite link</Text>
+        <Text style={styles.subtitle}>
+          This page can only be opened from an invite or password-reset email sent by your admin.
+        </Text>
+        <TouchableOpacity style={styles.button} onPress={() => router.replace("/login")}>
+          <Text style={styles.buttonText}>Back to Login</Text>
+        </TouchableOpacity>
+      </View>
+    );
   }
 
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Set New Password</Text>
-      <Text style={styles.subtitle}>Finish account recovery to sign in again.</Text>
+      <Text style={styles.subtitle}>Set your password to activate your account.</Text>
 
       {!!message && <Text style={styles.message}>{message}</Text>}
 
@@ -183,6 +202,10 @@ export default function SetPasswordScreen() {
 
       <TouchableOpacity style={styles.button} onPress={handleSetPassword} disabled={loading}>
         <Text style={styles.buttonText}>{loading ? "Saving..." : "Update Password"}</Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity style={styles.linkButton} onPress={() => router.replace("/login")}>
+        <Text style={styles.linkButtonText}>Back to Login</Text>
       </TouchableOpacity>
     </View>
   );
@@ -239,6 +262,16 @@ const styles = StyleSheet.create({
   },
   toggleButtonText: {
     color: "#374151",
+    fontWeight: "600",
+    fontSize: 14,
+  },
+  linkButton: {
+    alignSelf: "center",
+    marginTop: 16,
+    paddingVertical: 6,
+  },
+  linkButtonText: {
+    color: "#2563eb",
     fontWeight: "600",
     fontSize: 14,
   },

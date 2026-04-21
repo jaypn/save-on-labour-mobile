@@ -1,13 +1,15 @@
 import { supabase } from "@/lib/supabase";
 import { useEffect, useMemo, useState } from "react";
 import {
-    ActivityIndicator,
-    RefreshControl,
-    ScrollView,
-    StyleSheet,
-    Text,
-    View,
+  ActivityIndicator,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  View,
 } from "react-native";
+import { Card } from '../../components/Card';
+import { ThemedText } from '../../components/themed-text';
+import { LogoHeader } from '../../components/LogoHeader';
 
 type PayrollPeriod = {
   id: string;
@@ -55,6 +57,32 @@ function hoursToLabel(totalHours: number) {
   const hrs = Math.floor(totalMinutes / 60);
   const mins = totalMinutes % 60;
   return `${hrs}h ${mins}m`;
+}
+
+function getStatusColor(status?: string | null) {
+  switch (status) {
+    case "approved":
+      return "#10B981";
+    case "rejected":
+      return "#EF4444";
+    case "pending":
+      return "#F59E0B";
+    default:
+      return "#6B7280";
+  }
+}
+
+function getStatusLabel(status?: string | null) {
+  switch (status) {
+    case "approved":
+      return "Approved ✓";
+    case "rejected":
+      return "Rejected";
+    case "pending":
+      return "Pending Approval";
+    default:
+      return status || "No Status";
+  }
 }
 
 function buildSessions(logs: TimeLog[]): SessionRow[] {
@@ -107,36 +135,24 @@ export default function TimesheetsScreen() {
 
   const [workerName, setWorkerName] = useState("Worker Name");
   const [currentPeriod, setCurrentPeriod] = useState<PayrollPeriod | null>(null);
+  const [previousPeriod, setPreviousPeriod] = useState<PayrollPeriod | null>(null);
   const [logs, setLogs] = useState<TimeLog[]>([]);
+  const [previousLogs, setPreviousLogs] = useState<TimeLog[]>([]);
   const [errorMessage, setErrorMessage] = useState("");
 
   async function loadScreen() {
     setErrorMessage("");
-
     try {
-      const {
-        data: { user },
-        error: userError,
-      } = await supabase.auth.getUser();
-
-      if (userError) throw userError;
-      if (!user) throw new Error("No logged-in user found.");
-
-      const { data: employee, error: employeeError } = await supabase
+      // Fetch employeeRow first
+      const { data: userData, error: userError } = await supabase.auth.getUser();
+      const user = userData?.user;
+      if (userError || !user) throw new Error(userError?.message || "No authenticated user found.");
+      const { data: employeeRow, error: employeeError } = await supabase
         .from("employees")
-        .select("id, first_name, last_name")
-        .eq("email", user.email)
-        .single();
-
-      if (employeeError || !employee) {
-        throw new Error("Employee profile not found.");
-      }
-
-      const fullName =
-        `${employee.first_name || ""} ${employee.last_name || ""}`.trim() ||
-        "Worker Name";
-
-      setWorkerName(fullName);
+        .select("id")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (employeeError || !employeeRow) throw new Error(employeeError?.message || "Employee profile not found.");
 
       const today = new Date().toISOString().slice(0, 10);
 
@@ -165,7 +181,7 @@ export default function TimesheetsScreen() {
       const { data: timeLogs, error: timeLogsError } = await supabase
         .from("worker_time_logs")
         .select("id, employee_id, action, created_at, location_label")
-        .eq("employee_id", employee.id)
+        .eq("employee_id", employeeRow.id)
         .in("action", ["clock_in", "clock_out"])
         .gte("created_at", startIso)
         .lte("created_at", endIso)
@@ -174,7 +190,41 @@ export default function TimesheetsScreen() {
       if (timeLogsError) throw timeLogsError;
 
       setLogs((timeLogs || []) as TimeLog[]);
-    } catch (error: any) {
+
+      // Fetch previous pay period
+      const { data: prevPeriod, error: prevPeriodError } = await supabase
+        .from("payroll_periods")
+        .select("id, start_date, end_date, pay_date, status")
+        .lt("end_date", period.start_date)
+        .order("end_date", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (prevPeriodError) throw prevPeriodError;
+
+      if (prevPeriod) {
+        setPreviousPeriod(prevPeriod);
+
+        const prevStartIso = `${prevPeriod.start_date}T00:00:00.000Z`;
+        const prevEndIso = `${prevPeriod.end_date}T23:59:59.999Z`;
+
+        const { data: prevTimeLogs, error: prevTimeLogsError } = await supabase
+          .from("worker_time_logs")
+          .select("id, employee_id, action, created_at, location_label")
+          .eq("employee_id", employeeRow.id)
+          .in("action", ["clock_in", "clock_out"])
+          .gte("created_at", prevStartIso)
+          .lte("created_at", prevEndIso)
+          .order("created_at", { ascending: true });
+
+        if (prevTimeLogsError) throw prevTimeLogsError;
+
+        setPreviousLogs((prevTimeLogs || []) as TimeLog[]);
+      } else {
+        setPreviousPeriod(null);
+        setPreviousLogs([]);
+      }
+    } catch (error) {
       setErrorMessage(error?.message || "Failed to load timesheets.");
       setLogs([]);
     }
@@ -202,11 +252,17 @@ export default function TimesheetsScreen() {
     return sessions.reduce((sum, row) => sum + row.hours, 0);
   }, [sessions]);
 
+  const previousSessions = useMemo(() => buildSessions(previousLogs), [previousLogs]);
+
+  const previousTotalHours = useMemo(() => {
+    return previousSessions.reduce((sum, row) => sum + row.hours, 0);
+  }, [previousSessions]);
+
   if (loading) {
     return (
       <View style={styles.centered}>
         <ActivityIndicator size="large" />
-        <Text style={styles.loadingText}>Loading timesheets...</Text>
+        <ThemedText style={styles.loadingText}>Loading timesheets...</ThemedText>
       </View>
     );
   }
@@ -219,59 +275,95 @@ export default function TimesheetsScreen() {
         <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
       }
     >
-      <Text style={styles.title}>Timesheets</Text>
-      <Text style={styles.subtitle}>{workerName}</Text>
+      <LogoHeader />
+      <Card style={styles.headerCard}>
+        <ThemedText type="title" style={styles.title}>Timesheets</ThemedText>
+        <ThemedText type="subtitle" style={styles.subtitle}>{workerName}</ThemedText>
+      </Card>
 
-      {currentPeriod ? (
-        <Text style={styles.periodText}>
-          Current Pay Period: {currentPeriod.start_date} to {currentPeriod.end_date}
-        </Text>
-      ) : (
-        <Text style={styles.periodText}>No active pay period found.</Text>
-      )}
-
-      <Text style={styles.totalHours}>Total Hours: {hoursToLabel(totalHours)}</Text>
+      <Card style={styles.card}>
+        {currentPeriod ? (
+          <>
+            <ThemedText style={styles.sectionLabel}>Current Pay Period</ThemedText>
+            <ThemedText style={styles.periodText}>
+              {currentPeriod.start_date} to {currentPeriod.end_date}
+            </ThemedText>
+            <View style={styles.statusRow}>
+              <View style={styles.hoursContainer}>
+                <ThemedText style={styles.totalHours}>Total Hours: {hoursToLabel(totalHours)}</ThemedText>
+              </View>
+              <View
+                style={[
+                  styles.statusBadge,
+                  { backgroundColor: getStatusColor(currentPeriod.status) },
+                ]}
+              >
+                <ThemedText style={styles.statusBadgeText}>{getStatusLabel(currentPeriod.status)}</ThemedText>
+              </View>
+            </View>
+          </>
+        ) : (
+          <ThemedText style={styles.periodText}>No active pay period found.</ThemedText>
+        )}
+      </Card>
 
       {errorMessage ? (
-        <View style={styles.noticeBox}>
-          <Text style={styles.noticeText}>{errorMessage}</Text>
-        </View>
+        <Card style={styles.card}>
+          <ThemedText style={styles.noticeText}>{errorMessage}</ThemedText>
+        </Card>
       ) : null}
 
       {!currentPeriod ? (
-        <Text style={styles.emptyText}>No pay period available right now.</Text>
+        <Card style={styles.card}>
+          <ThemedText style={styles.emptyText}>No pay period available right now.</ThemedText>
+        </Card>
       ) : sessions.length === 0 ? (
-        <Text style={styles.emptyText}>
-          No timesheets found for this pay period.
-        </Text>
+        <Card style={styles.card}>
+          <ThemedText style={styles.emptyText}>
+            No timesheets found for this pay period.
+          </ThemedText>
+        </Card>
       ) : (
         <View style={styles.list}>
           {sessions.map((session) => (
-            <View key={session.id} style={styles.card}>
-              <Text style={styles.cardDate}>{session.dateLabel}</Text>
+            <Card key={session.id} style={styles.card}>
+              <ThemedText style={styles.cardDate}>{session.dateLabel}</ThemedText>
 
               <View style={styles.row}>
-                <Text style={styles.label}>Clock in</Text>
-                <Text style={styles.value}>{session.clockIn}</Text>
+                <ThemedText style={styles.label}>Clock in</ThemedText>
+                <ThemedText style={styles.value}>{session.clockIn}</ThemedText>
               </View>
 
               <View style={styles.row}>
-                <Text style={styles.label}>Clock out</Text>
-                <Text style={styles.value}>{session.clockOut}</Text>
+                <ThemedText style={styles.label}>Clock out</ThemedText>
+                <ThemedText style={styles.value}>{session.clockOut}</ThemedText>
               </View>
 
               <View style={styles.row}>
-                <Text style={styles.label}>Hours</Text>
-                <Text style={styles.value}>{session.hours.toFixed(2)} hrs</Text>
+                <ThemedText style={styles.label}>Hours</ThemedText>
+                <ThemedText style={styles.value}>{session.hours.toFixed(2)} hrs</ThemedText>
               </View>
 
               <View style={styles.row}>
-                <Text style={styles.label}>Location</Text>
-                <Text style={styles.value}>{session.locationLabel}</Text>
+                <ThemedText style={styles.label}>Location</ThemedText>
+                <ThemedText style={styles.value}>{session.locationLabel}</ThemedText>
               </View>
-            </View>
+            </Card>
           ))}
         </View>
+      )}
+
+      {previousPeriod && (
+        <Card style={styles.card}>
+          <ThemedText style={styles.sectionLabel}>Previous Pay Period</ThemedText>
+          <ThemedText style={styles.periodText}>
+            {previousPeriod.start_date} to {previousPeriod.end_date}
+          </ThemedText>
+          <View style={styles.summaryCard}>
+            <ThemedText style={styles.summaryLabel}>Total Hours</ThemedText>
+            <ThemedText style={styles.summaryValue}>{hoursToLabel(previousTotalHours)}</ThemedText>
+          </View>
+        </Card>
       )}
     </ScrollView>
   );
@@ -280,39 +372,68 @@ export default function TimesheetsScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F5F5F5",
+    backgroundColor: "#f8fafc",
   },
   content: {
-    padding: 20,
+    padding: 16,
+    gap: 16,
     paddingBottom: 40,
   },
-  centered: {
-    flex: 1,
-    backgroundColor: "#F5F5F5",
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 24,
-  },
-  loadingText: {
-    marginTop: 12,
-    fontSize: 16,
-    color: "#666",
+  headerCard: {
+    backgroundColor: "#ffffff",
+    borderRadius: 24,
+    padding: 20,
+    borderWidth: 1,
+    borderColor: "#e2e8f0",
   },
   title: {
-    fontSize: 26,
+    fontSize: 28,
     fontWeight: "700",
-    color: "#111",
-    marginBottom: 8,
+    color: "#0f172a",
+  },
+  subtitle: {
+    marginTop: 8,
+    fontSize: 14,
+    color: "#64748b",
   },
   subtitle: {
     fontSize: 16,
     color: "#666",
     marginBottom: 8,
   },
+  sectionLabel: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: "#4b5563",
+    marginTop: 12,
+    marginBottom: 4,
+  },
   periodText: {
     fontSize: 15,
     color: "#777",
     marginBottom: 18,
+  },
+  statusRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 28,
+    gap: 12,
+  },
+  hoursContainer: {
+    flex: 1,
+  },
+  statusBadge: {
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    minWidth: 120,
+  },
+  statusBadgeText: {
+    color: "#FFF",
+    fontSize: 12,
+    fontWeight: "600",
+    textAlign: "center",
   },
   totalHours: {
     fontSize: 22,
@@ -370,5 +491,28 @@ const styles = StyleSheet.create({
     fontWeight: "500",
     flex: 1,
     textAlign: "right",
+  },
+  previousPeriodSection: {
+    marginTop: 32,
+    paddingTop: 24,
+    borderTopWidth: 1,
+    borderTopColor: "#E7E7E7",
+  },
+  summaryCard: {
+    backgroundColor: "#F9F9F9",
+    borderRadius: 16,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: "#E7E7E7",
+  },
+  summaryLabel: {
+    fontSize: 14,
+    color: "#666",
+    marginBottom: 8,
+  },
+  summaryValue: {
+    fontSize: 22,
+    fontWeight: "700",
+    color: "#111",
   },
 });

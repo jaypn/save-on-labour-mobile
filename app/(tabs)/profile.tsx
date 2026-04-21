@@ -1,6 +1,9 @@
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { Alert, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Alert, StyleSheet, TouchableOpacity, View } from "react-native";
+import { ThemedText } from "../../components/themed-text";
+import { LogoHeader } from "../../components/LogoHeader";
+import { Colors, CardStyle } from "../../constants/theme";
 import { supabase } from "../../lib/supabase";
 
 type Employee = {
@@ -59,106 +62,104 @@ router.replace("/login");
 }
 
 const fullName =
-`${employee?.first_name || ""} ${employee?.last_name || ""}`.trim() || "Worker";
+	`${employee?.first_name || ""} ${employee?.last_name || ""}`.trim() || "Worker";
 
 const email = employee?.email || "worker@test.com";
 
 return (
-<View style={styles.container}>
-<View style={styles.card}>
-<View style={styles.avatar}>
-<Text style={styles.avatarText}>{fullName.charAt(0).toUpperCase()}</Text>
-</View>
-
-<Text style={styles.name}>{fullName}</Text>
-<Text style={styles.email}>{email}</Text>
-</View>
-
-<View style={styles.infoCard}>
-<Text style={styles.infoTitle}>Employment Info</Text>
-<Text style={styles.infoText}>
-Role: {employee?.role || "Concrete Worker"}
-</Text>
-
-<Text style={styles.infoText}>
-Status: {employee?.status || "active"}
-</Text>
-</View>
-
-<TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
-<Text style={styles.logoutText}>Log Out</Text>
-</TouchableOpacity>
-</View>
+	<View style={styles.container}>
+		<LogoHeader />
+		<View style={styles.card}>
+			<View style={styles.avatar}>
+				<ThemedText type="title" style={styles.avatarText}>
+					{fullName.charAt(0).toUpperCase()}
+				</ThemedText>
+			</View>
+			<ThemedText type="title" style={styles.name}>
+				{fullName}
+			</ThemedText>
+			<ThemedText type="subtitle" style={styles.email}>
+				{email}
+			</ThemedText>
+		</View>
+		<View style={styles.infoCard}>
+			<ThemedText type="subtitle" style={styles.infoTitle}>
+				Employment Info
+			</ThemedText>
+			<ThemedText style={styles.infoText}>
+				Role: {employee?.role || "Concrete Worker"}
+			</ThemedText>
+			<ThemedText style={styles.infoText}>
+				Status: {employee?.status || "active"}
+			</ThemedText>
+		</View>
+		<TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
+			<ThemedText type="defaultSemiBold" style={styles.logoutText}>
+				Log Out
+			</ThemedText>
+		</TouchableOpacity>
+	</View>
 );
 }
 
 const styles = StyleSheet.create({
-container: {
-flex: 1,
-backgroundColor: "#f7f7f7",
-padding: 20,
-},
-card: {
-backgroundColor: "#fff",
-borderRadius: 18,
-padding: 28,
-alignItems: "center",
-borderWidth: 1,
-borderColor: "#e5e5e5",
-marginBottom: 20,
-},
-avatar: {
-width: 110,
-height: 110,
-borderRadius: 55,
-backgroundColor: "#111",
-justifyContent: "center",
-alignItems: "center",
-marginBottom: 20,
-},
-avatarText: {
-color: "#fff",
-fontSize: 42,
-fontWeight: "700",
-},
-name: {
-fontSize: 28,
-fontWeight: "700",
-color: "#111",
-marginBottom: 8,
-},
-email: {
-fontSize: 16,
-color: "#666",
-},
-infoCard: {
-backgroundColor: "#fff",
-borderRadius: 18,
-padding: 24,
-borderWidth: 1,
-borderColor: "#e5e5e5",
-marginBottom: 20,
-},
-infoTitle: {
-fontSize: 18,
-fontWeight: "700",
-color: "#111",
-marginBottom: 14,
-},
-infoText: {
-fontSize: 16,
-color: "#444",
-marginBottom: 10,
-},
-logoutButton: {
-backgroundColor: "#111",
-borderRadius: 16,
-paddingVertical: 18,
-alignItems: "center",
-},
-logoutText: {
-color: "#fff",
-fontSize: 18,
-fontWeight: "700",
-},
+	container: {
+		flex: 1,
+		backgroundColor: Colors.light.background,
+		padding: 20,
+	},
+	card: {
+		...CardStyle,
+		alignItems: 'center',
+		padding: 28,
+		marginBottom: 20,
+	},
+	avatar: {
+		width: 110,
+		height: 110,
+		borderRadius: 55,
+		backgroundColor: Colors.light.tint,
+		justifyContent: 'center',
+		alignItems: 'center',
+		marginBottom: 20,
+		shadowColor: Colors.light.cardShadow,
+		shadowOffset: { width: 0, height: 2 },
+		shadowOpacity: 0.12,
+		shadowRadius: 8,
+		elevation: 2,
+	},
+	avatarText: {
+		color: '#fff',
+		fontSize: 42,
+		fontWeight: '700',
+	},
+	name: {
+		marginBottom: 8,
+	},
+	email: {
+		marginBottom: 0,
+	},
+	infoCard: {
+		...CardStyle,
+		padding: 24,
+		marginBottom: 20,
+	},
+	infoTitle: {
+		marginBottom: 14,
+	},
+	infoText: {
+		marginBottom: 10,
+	},
+	logoutButton: {
+		backgroundColor: Colors.light.tint,
+		borderRadius: 16,
+		paddingVertical: 18,
+		alignItems: 'center',
+		marginTop: 8,
+	},
+	logoutText: {
+		color: '#fff',
+		fontSize: 18,
+		fontWeight: '700',
+	},
 });

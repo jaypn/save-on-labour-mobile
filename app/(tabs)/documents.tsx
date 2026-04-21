@@ -7,10 +7,12 @@ import {
   Linking,
   ScrollView,
   StyleSheet,
-  Text,
   TouchableOpacity,
   View,
 } from "react-native";
+import { LogoHeader } from '../../components/LogoHeader';
+import { Card } from '../../components/Card';
+import { ThemedText } from '../../components/themed-text';
 import { supabase } from "../../lib/supabase";
 
 type Employee = {
@@ -275,47 +277,41 @@ export default function DocumentsScreen() {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
-      <Text style={styles.title}>Documents</Text>
-
-      <View style={styles.card}>
-        <Text style={styles.sectionTitle}>Requested Documents</Text>
-        <Text style={styles.helpText}>
+      <LogoHeader />
+      <ThemedText type="title" style={styles.title}>Documents</ThemedText>
+      <Card style={styles.card}>
+        <ThemedText type="subtitle" style={styles.sectionTitle}>Requested Documents</ThemedText>
+        <ThemedText style={styles.helpText}>
           Upload the documents your admin requested. PDF or image files are accepted.
-        </Text>
-      </View>
-
+        </ThemedText>
+      </Card>
       {loading ? (
-        <View style={styles.card}>
-          <Text style={styles.cardText}>Loading document requests...</Text>
-        </View>
+        <Card style={styles.card}>
+          <ThemedText style={styles.cardText}>Loading document requests...</ThemedText>
+        </Card>
       ) : latestRequests.length === 0 ? (
-        <View style={styles.card}>
-          <Text style={styles.cardText}>No document requests right now.</Text>
-        </View>
+        <Card style={styles.card}>
+          <ThemedText style={styles.cardText}>No document requests right now.</ThemedText>
+        </Card>
       ) : (
         latestRequests.map((request) => {
           const canUpload = request.status === "requested" || request.status === "rejected";
-
           return (
-            <View key={request.id} style={styles.card}>
-              <Text style={styles.requestTitle}>{documentTypeLabel(request.document_type)}</Text>
-              <Text style={styles.statusText}>Status: {request.status}</Text>
-              <Text style={styles.cardText}>Requested: {formatDateTime(request.requested_at)}</Text>
-
+            <Card key={request.id} style={styles.card}>
+              <ThemedText type="subtitle" style={styles.requestTitle}>{documentTypeLabel(request.document_type)}</ThemedText>
+              <ThemedText style={styles.statusText}>Status: {request.status}</ThemedText>
+              <ThemedText style={styles.cardText}>Requested: {formatDateTime(request.requested_at)}</ThemedText>
               {!!request.request_note && (
-                <Text style={styles.cardText}>Admin note: {request.request_note}</Text>
+                <ThemedText style={styles.cardText}>Admin note: {request.request_note}</ThemedText>
               )}
-
               {!!request.submit_note && (
-                <Text style={styles.cardText}>Uploaded file: {request.submit_note}</Text>
+                <ThemedText style={styles.cardText}>Uploaded file: {request.submit_note}</ThemedText>
               )}
-
               {request.submitted_at && (
-                <Text style={styles.cardText}>Submitted: {formatDateTime(request.submitted_at)}</Text>
+                <ThemedText style={styles.cardText}>Submitted: {formatDateTime(request.submitted_at)}</ThemedText>
               )}
-
               {request.reviewed_at && (
-                <Text style={styles.cardText}>Reviewed: {formatDateTime(request.reviewed_at)}</Text>
+                <ThemedText style={styles.cardText}>Reviewed: {formatDateTime(request.reviewed_at)}</ThemedText>
               )}
 
               <View style={styles.buttonRow}>
@@ -325,9 +321,9 @@ export default function DocumentsScreen() {
                     onPress={() => uploadForRequest(request)}
                     disabled={uploadingRequestId === request.id}
                   >
-                    <Text style={styles.primaryButtonText}>
+                    <ThemedText style={styles.primaryButtonText}>
                       {uploadingRequestId === request.id ? "Uploading..." : "Upload Document"}
-                    </Text>
+                    </ThemedText>
                   </TouchableOpacity>
                 )}
 
@@ -337,9 +333,9 @@ export default function DocumentsScreen() {
                     onPress={() => pickImageFromGallery(request)}
                     disabled={uploadingRequestId === request.id}
                   >
-                    <Text style={styles.secondaryButtonText}>
+                    <ThemedText style={styles.secondaryButtonText}>
                       {uploadingRequestId === request.id ? "Uploading..." : "Pick from Gallery"}
-                    </Text>
+                    </ThemedText>
                   </TouchableOpacity>
                 )}
 
@@ -349,13 +345,13 @@ export default function DocumentsScreen() {
                     onPress={() => openUploadedFile(request)}
                     disabled={openingRequestId === request.id}
                   >
-                    <Text style={styles.secondaryButtonText}>
+                    <ThemedText style={styles.secondaryButtonText}>
                       {openingRequestId === request.id ? "Opening..." : "Open Uploaded File"}
-                    </Text>
+                    </ThemedText>
                   </TouchableOpacity>
                 )}
               </View>
-            </View>
+            </Card>
           );
         })
       )}

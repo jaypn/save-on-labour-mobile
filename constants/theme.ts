@@ -8,23 +8,61 @@ import { Platform } from 'react-native';
 const tintColorLight = '#0a7ea4';
 const tintColorDark = '#fff';
 
+
 export const Colors = {
   light: {
-    text: '#11181C',
-    background: '#fff',
-    tint: tintColorLight,
-    icon: '#687076',
-    tabIconDefault: '#687076',
-    tabIconSelected: tintColorLight,
+    text: '#1A202C',
+    background: '#F7FAFC',
+    card: '#FFFFFF',
+    cardBorder: '#E2E8F0',
+    cardShadow: 'rgba(16, 30, 54, 0.08)',
+    tint: '#2563eb',
+    icon: '#64748b',
+    tabIconDefault: '#94a3b8',
+    tabIconSelected: '#2563eb',
+    error: '#EF4444',
+    success: '#22C55E',
+    warning: '#F59E42',
   },
   dark: {
-    text: '#ECEDEE',
-    background: '#151718',
-    tint: tintColorDark,
-    icon: '#9BA1A6',
-    tabIconDefault: '#9BA1A6',
-    tabIconSelected: tintColorDark,
+    text: '#F1F5F9',
+    background: '#18181B',
+    card: '#23272F',
+    cardBorder: '#2D3748',
+    cardShadow: 'rgba(0,0,0,0.32)',
+    tint: '#60A5FA',
+    icon: '#CBD5E1',
+    tabIconDefault: '#64748b',
+    tabIconSelected: '#60A5FA',
+    error: '#F87171',
+    success: '#4ADE80',
+    warning: '#FBBF24',
   },
+};
+
+// Card style for consistent card-like UI
+export const CardStyle = {
+  borderRadius: 16,
+  borderWidth: 1,
+  shadowColor: Colors.light.cardShadow,
+  shadowOffset: { width: 0, height: 2 },
+  shadowOpacity: 0.08,
+  shadowRadius: 8,
+  elevation: 2,
+  padding: 16,
+  marginVertical: 8,
+  backgroundColor: Colors.light.card,
+  borderColor: Colors.light.cardBorder,
+};
+
+// Font scale for consistent typography
+export const FontSizes = {
+  xs: 12,
+  sm: 14,
+  md: 16,
+  lg: 20,
+  xl: 24,
+  title: 28,
 };
 
 export const Fonts = Platform.select({

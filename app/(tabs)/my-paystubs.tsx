@@ -1,15 +1,18 @@
 import { supabase } from "@/lib/supabase";
 import * as Linking from "expo-linking";
-import { useEffect, useState } from "react";
+import { useState, useEffect } from 'react';
 import {
     ActivityIndicator,
     RefreshControl,
     ScrollView,
     StyleSheet,
-    Text,
     TouchableOpacity,
     View,
+    Text,
 } from "react-native";
+import { LogoHeader } from '../../components/LogoHeader';
+import { Card } from '../../components/Card';
+import { ThemedText } from '../../components/themed-text';
 
 type PaystubRow = {
 id: string;
@@ -140,78 +143,69 @@ setOpeningId(null);
 }
 
 return (
-<ScrollView
-style={styles.screen}
-contentContainerStyle={styles.content}
-refreshControl={
-<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-}
->
-<View style={styles.headerCard}>
-<Text style={styles.headerTitle}>My Paystubs</Text>
-<Text style={styles.headerSubtitle}>
-View your payroll history and open your paystub PDFs.
-</Text>
-</View>
+    <ScrollView
+        style={styles.screen}
+        contentContainerStyle={styles.content}
+        refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+        }
+    >
+        <LogoHeader />
+        <Card style={styles.headerCard}>
+            <ThemedText type="title" style={styles.headerTitle}>My Paystubs</ThemedText>
+            <ThemedText style={styles.headerSubtitle}>
+                View your payroll history and open your paystub PDFs.
+            </ThemedText>
+        </Card>
 
-{!!message && (
-<View style={styles.messageBox}>
-<Text style={styles.messageText}>{message}</Text>
-</View>
-)}
+        {!!message && (
+            <Card style={styles.messageBox}>
+                <ThemedText style={styles.messageText}>{message}</ThemedText>
+            </Card>
+        )}
 
-{loading ? (
-<View style={styles.card}>
-<ActivityIndicator />
-<Text style={styles.loadingText}>Loading paystubs...</Text>
-</View>
-) : paystubs.length === 0 ? (
-<View style={styles.card}>
-<Text style={styles.emptyTitle}>No paystubs yet</Text>
-<Text style={styles.emptyText}>
-Your paystubs will appear here after payroll is processed.
-</Text>
-</View>
-) : (
-paystubs.map((stub) => (
-<View key={stub.id} style={styles.card}>
-<View style={styles.topRow}>
-<View style={{ flex: 1 }}>
-<Text style={styles.periodTitle}>
-{fmtDate(stub.payroll_periods?.start_date)} to{" "}
-{fmtDate(stub.payroll_periods?.end_date)}
-</Text>
-<Text style={styles.smallText}>
-Pay date {fmtDate(stub.pay_date)} ·{" "}
-{stub.payroll_periods?.status || "processed"}
-</Text>
-</View>
-
-<TouchableOpacity
-style={[
-styles.primaryButton,
-!stub.file_path && styles.disabledButton,
-]}
-onPress={() => void openPdf(stub)}
-disabled={openingId === stub.id || !stub.file_path}
->
-<Text style={styles.primaryButtonText}>
-{openingId === stub.id
-? "Opening..."
-: stub.file_path
-? "Open PDF"
-: "Not Ready"}
-</Text>
-</TouchableOpacity>
-</View>
-
-<Text style={styles.noteText}>
-Tap &quot;Open PDF&quot; to view full paystub details.
-</Text>
-</View>
-))
-)}
-</ScrollView>
+        {loading ? (
+            <Card style={styles.card}>
+                <ActivityIndicator />
+                <ThemedText style={styles.loadingText}>Loading paystubs...</ThemedText>
+            </Card>
+        ) : paystubs.length === 0 ? (
+            <Card style={styles.card}>
+                <ThemedText type="subtitle" style={styles.emptyTitle}>No paystubs yet</ThemedText>
+                <ThemedText style={styles.emptyText}>
+                    Your paystubs will appear here after payroll is processed.
+                </ThemedText>
+            </Card>
+        ) : (
+            paystubs.map((stub) => (
+                <Card key={stub.id} style={styles.card}>
+                    <View style={styles.paystubRow}>
+                        <View style={{ flex: 1 }}>
+                            <ThemedText style={styles.periodInfo}>
+                                {fmtDate(stub.payroll_periods?.start_date)} to {fmtDate(stub.payroll_periods?.end_date)} | Pay date {fmtDate(stub.pay_date)} · {stub.payroll_periods?.status || "processed"}
+                            </ThemedText>
+                        </View>
+                        <TouchableOpacity
+                            style={[
+                                styles.pdfButton,
+                                !stub.file_path && styles.disabledButton,
+                            ]}
+                            onPress={() => void openPdf(stub)}
+                            disabled={openingId === stub.id || !stub.file_path}
+                        >
+                            <Text style={styles.pdfText}>
+                                {openingId === stub.id
+                                    ? "..."
+                                    : stub.file_path
+                                    ? "PDF"
+                                    : "-"}
+                            </Text>
+                        </TouchableOpacity>
+                    </View>
+                </Card>
+            ))
+        )}
+    </ScrollView>
 );
 }
 
@@ -242,24 +236,22 @@ fontSize: 14,
 color: "#64748b",
 },
 messageBox: {
-backgroundColor: "#eff6ff",
-borderColor: "#bfdbfe",
-borderWidth: 1,
-borderRadius: 16,
-padding: 14,
+    backgroundColor: "#eff6ff",
+    borderColor: "#bfdbfe",
+    borderWidth: 1,
+    borderRadius: 16,
 },
-messageText: {
-color: "#1d4ed8",
-fontSize: 14,
-},
-card: {
-backgroundColor: "#ffffff",
-borderRadius: 24,
-padding: 18,
-borderWidth: 1,
-borderColor: "#e2e8f0",
-gap: 10,
-},
+    pdfButton: {
+        alignSelf: 'center',
+        backgroundColor: '#2563eb',
+        paddingHorizontal: 16,
+        paddingVertical: 8,
+        borderRadius: 20,
+    },
+    pdfText: {
+        color: '#fff',
+        fontWeight: '600',
+    },
 loadingText: {
 marginTop: 10,
 color: "#64748b",
