@@ -427,28 +427,30 @@ async function getLatestTodayLog(employeeId: string) {
     setCheckedItems({});
     let resolvedJobsiteId: string | null = null;
 
-    const { data: assignment } = await supabase
-      .from("employee_projects")
-      .select("project_id")
-      .eq("employee_id", worker.id)
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-
-    if (assignment?.project_id) {
-      const { data: project } = await supabase
-        .from("projects")
-        .select("jobsite_id")
-        .eq("id", assignment.project_id)
+    // Prefer the employee's directly-assigned jobsite (same as the dashboard clock-in logic).
+    // Only fall back to project-based lookup when no direct jobsite is assigned.
+    if (worker.jobsite_id) {
+      resolvedJobsiteId = worker.jobsite_id;
+    } else {
+      const { data: assignment } = await supabase
+        .from("employee_projects")
+        .select("project_id")
+        .eq("employee_id", worker.id)
+        .order("created_at", { ascending: false })
+        .limit(1)
         .maybeSingle();
 
-      if (project?.jobsite_id) {
-        resolvedJobsiteId = project.jobsite_id;
-      }
-    }
+      if (assignment?.project_id) {
+        const { data: project } = await supabase
+          .from("projects")
+          .select("jobsite_id")
+          .eq("id", assignment.project_id)
+          .maybeSingle();
 
-    if (!resolvedJobsiteId && worker.jobsite_id) {
-      resolvedJobsiteId = worker.jobsite_id;
+        if (project?.jobsite_id) {
+          resolvedJobsiteId = project.jobsite_id;
+        }
+      }
     }
 
     if (!resolvedJobsiteId) {

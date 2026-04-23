@@ -415,14 +415,13 @@ const distance = getDistance(
 { latitude: jobsite.latitude, longitude: jobsite.longitude }
 );
 
-//Optional debug alert for testing GPS mismatch.
-// Uncomment this if you want to compare your phone GPS to the stored jobsite GPS.
+  //Optional debug alert for testing GPS mismatch.
+  // Uncomment this if you want to compare your phone GPS to the stored jobsite GPS.
 
-Alert.alert(
-"Debug Location",
-`You: ${coords.latitude}, ${coords.longitude}\nJobsite: ${jobsite.latitude}, ${jobsite.longitude}\nDistance: ${distance}m`
-);
-
+  // Alert.alert(
+  //   "Debug Location",
+  //   `You: ${coords.latitude}, ${coords.longitude}\nJobsite: ${jobsite.latitude}, ${jobsite.longitude}\nDistance: ${distance}m`
+  // );
 
 if (distance > jobsite.radius_meters) {
 Alert.alert(
