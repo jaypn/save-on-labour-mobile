@@ -12,6 +12,7 @@ import {
   View,
 } from "react-native";
 import { LogoHeader } from "../../components/LogoHeader";
+import { ScreenBackground } from "../../components/ScreenBackground";
 import { Card } from "../../components/Card";
 import { ThemedText } from "../../components/themed-text";
 import { supabase } from "../../lib/supabase";
@@ -110,6 +111,213 @@ const PRESET_CATEGORIES = [
   "HOUSEKEEPING",
   "GENERAL WORKING CONDITIONS",
 ] as const;
+
+const HAZARD_LIBRARY = [
+  {
+    hazard: "PPE",
+    controls: [
+      "Safety glasses",
+      "Steel-toe safety boots",
+      "High-visibility clothing",
+      "Hard hats",
+      "Heat-resistant gloves",
+      "Anti-vibration gloves",
+      "Task-specific PPE (hearing protection, respirators if required)",
+    ],
+  },
+  {
+    hazard: "Pinch Points",
+    controls: [
+      "Keep hands clear of moving parts",
+      "Use proper tools instead of hands",
+      "Inspect equipment before use",
+      "Ensure guards are in place",
+      "Maintain safe distance from machinery",
+    ],
+  },
+  {
+    hazard: "Ventilation",
+    controls: [
+      "Ensure adequate airflow in work area",
+      "Open doors and windows when possible",
+      "Use mechanical ventilation or fans",
+      "Monitor for fumes or dust buildup",
+    ],
+  },
+  {
+    hazard: "Fire / Flammable Products",
+    controls: [
+      "Keep flammable materials away from ignition sources",
+      "Maintain fire extinguishers on site",
+      "Ensure smoke and CO detectors are functional",
+      "Store fuels properly",
+      "Call 911 in case of fire emergency",
+    ],
+  },
+  {
+    hazard: "Flagging / Traffic Control Personnel",
+    controls: [
+      "Follow traffic control plan",
+      "Use trained flaggers only",
+      "Maintain communication between workers",
+      "Wear high-visibility PPE",
+      "Stay alert to moving vehicles",
+    ],
+  },
+  {
+    hazard: "Traffic (On Site)",
+    controls: [
+      "Establish designated traffic routes",
+      "Use signage and barriers",
+      "Keep pedestrians separated from vehicles",
+      "Move unnecessary vehicles out of work zone",
+      "Assign spotters where required",
+    ],
+  },
+  {
+    hazard: "Site Access",
+    controls: [
+      "Keep worksite clean and organized",
+      "Remove debris and obstructions",
+      "Maintain clear entry/exit paths",
+      "Restrict unauthorized access",
+    ],
+  },
+  {
+    hazard: "Environmental Hazards",
+    controls: [
+      "Remove or isolate hazards in work area",
+      "Protect surrounding environment",
+      "Control spills immediately",
+      "Follow environmental safety regulations",
+    ],
+  },
+  {
+    hazard: "Lighting",
+    controls: [
+      "Ensure adequate lighting for all tasks",
+      "Use portable lighting where needed",
+      "Avoid glare and shadows",
+      "Utilize natural light when possible",
+    ],
+  },
+  {
+    hazard: "Concrete Pump / Boom",
+    controls: [
+      "Follow traffic control procedures",
+      "Review site plan and staging area",
+      "Maintain safe distance from boom",
+      "Use trained operators only",
+      "Communicate clearly with crew",
+    ],
+  },
+  {
+    hazard: "Trip / Fall Hazards",
+    controls: [
+      "Remove tripping hazards",
+      "Keep walking paths clear",
+      "Wear slip-resistant footwear",
+      "Stay alert when walking",
+      "Use designated walkways",
+    ],
+  },
+  {
+    hazard: "Large Equipment",
+    controls: [
+      "Maintain safe distance from equipment",
+      "Only trained operators allowed",
+      "Ensure clear communication with operators",
+      "Use spotters where necessary",
+      "Follow lockout/tagout procedures if needed",
+    ],
+  },
+  {
+    hazard: "Power Lines",
+    controls: [
+      "Maintain minimum safe distance from power lines",
+      "Identify overhead/underground utilities",
+      "Use barriers and signage",
+      "Call utility company or 911 if required",
+      "Keep unauthorized workers away",
+    ],
+  },
+  {
+    hazard: "Crane and Bucket Operations",
+    controls: [
+      "Establish exclusion zones",
+      "Use barricades or caution tape",
+      "Keep workers out of swing radius",
+      "Ensure certified operators",
+      "Maintain clear communication",
+    ],
+  },
+  {
+    hazard: "Excess Vehicles",
+    controls: [
+      "Limit number of vehicles on site",
+      "Remove unnecessary vehicles",
+      "Designate parking/staging areas",
+      "Keep emergency access clear",
+    ],
+  },
+  {
+    hazard: "Debris / Garbage",
+    controls: [
+      "Identify and separate waste types",
+      "Maintain clean worksite",
+      "Dispose of waste properly",
+      "Do not place hazardous materials in regular bins",
+      "Use proper disposal methods",
+    ],
+  },
+  {
+    hazard: "Overhead Hazards",
+    controls: [
+      "Wear hard hats at all times",
+      "Identify falling object risks",
+      "Secure tools and materials at height",
+      "Use toe boards and guards",
+      "Train workers on hazard awareness",
+    ],
+  },
+  {
+    hazard: "Falling Materials (Roofing / Siding / Formwork)",
+    controls: [
+      "Establish drop zones",
+      "Restrict access below work areas",
+      "Use proper securing methods",
+      "Communicate active overhead work",
+    ],
+  },
+  {
+    hazard: "Excavation / Trenches",
+    controls: [
+      "Use proper shoring or sloping",
+      "Inspect trench before entry",
+      "Keep heavy equipment away from edges",
+      "Provide safe access/egress",
+      "Monitor for collapse hazards",
+    ],
+  },
+  {
+    hazard: "Weather Conditions",
+    controls: [
+      "Adjust work based on weather (rain, snow, wind)",
+      "Use proper clothing for conditions",
+      "Stop work in unsafe weather",
+      "Maintain traction on surfaces",
+    ],
+  },
+] as const;
+
+function formatHazardControls(controls: readonly string[]) {
+  return controls.map((control) => `- ${control}`).join("\n");
+}
+
+function getHazardLibraryEntry(hazardText: string) {
+  const normalized = hazardText.trim().toLowerCase();
+  return HAZARD_LIBRARY.find((item) => item.hazard.toLowerCase() === normalized) || null;
+}
 
 function getTodayLocalDate() {
   const now = new Date();
@@ -477,21 +685,41 @@ async function getLatestTodayLog(employeeId: string) {
     setJobsite(site as Jobsite);
 
     const today = getTodayLocalDate();
-    const { data: todaysForm, error: formError } = await supabase
-      .from("flha_forms")
-      .select(
-        "id, jobsite_id, form_date, version, status, created_by_user_id, work_scope, weather, crew_size_estimate, pre_job_check, notes, checked_items, published_at, flha_hazard_items(id, sort_order, category, hazard_text, control_text, ppe_text, responsible_party, stop_work_required)"
-      )
-      .eq("jobsite_id", site.id)
-      .eq("form_date", today)
-      .eq("status", "published")
-      .maybeSingle();
+    // Also compute UTC date — if admin published using UTC clock (old behaviour) the
+    // form_date in the DB will be the UTC date which may differ from local date at night.
+    const utcToday = new Date().toISOString().slice(0, 10);
+    // Build the list of dates to search: local date first, then UTC date if different.
+    const datesToTry = utcToday !== today ? [today, utcToday] : [today];
+
+    const FLHA_SELECT =
+      "id, jobsite_id, form_date, version, status, created_by_user_id, work_scope, weather, crew_size_estimate, pre_job_check, notes, checked_items, published_at, flha_hazard_items(id, sort_order, category, hazard_text, control_text, ppe_text, responsible_party, stop_work_required)";
+
+    let todaysForm: FlhaForm | null = null;
+    let formError: unknown = null;
+
+    for (const dateToTry of datesToTry) {
+      const { data, error } = await supabase
+        .from("flha_forms")
+        .select(FLHA_SELECT)
+        .eq("jobsite_id", site.id)
+        .eq("form_date", dateToTry)
+        .eq("status", "published")
+        .maybeSingle();
+
+      if (error) { formError = error; break; }
+      if (data) { todaysForm = data as FlhaForm; break; }
+    }
 
     if (formError || !todaysForm) {
       setForm(null);
       setAlreadyAcked(false);
+      setErrorMessage(
+        `No published FLHA for "${(site as Jobsite).name}" on ${today}. ` +
+        `Ask your safety lead to publish the FLHA for today on that jobsite.`
+      );
       return;
     }
+    setErrorMessage("");
 
     const record = todaysForm as FlhaForm;
     record.flha_hazard_items = [...(record.flha_hazard_items || [])].sort(
@@ -720,7 +948,34 @@ async function getLatestTodayLog(employeeId: string) {
   function updateHazard(index: number, field: keyof FlhaHazardItem, value: string | boolean) {
     setHazards((prev) =>
       prev.map((hazard, currentIndex) =>
-        currentIndex === index ? { ...hazard, [field]: value } : hazard
+        currentIndex === index
+          ? field === "hazard_text" && typeof value === "string"
+            ? {
+                ...hazard,
+                hazard_text: value,
+                control_text: getHazardLibraryEntry(value)
+                  ? formatHazardControls(getHazardLibraryEntry(value)!.controls)
+                  : hazard.control_text,
+              }
+            : { ...hazard, [field]: value }
+          : hazard
+      )
+    );
+  }
+
+  function applyHazardSelection(index: number, hazardText: string) {
+    const matched = getHazardLibraryEntry(hazardText);
+    if (!matched) return;
+
+    setHazards((prev) =>
+      prev.map((hazard, currentIndex) =>
+        currentIndex === index
+          ? {
+              ...hazard,
+              hazard_text: matched.hazard,
+              control_text: formatHazardControls(matched.controls),
+            }
+          : hazard
       )
     );
   }
@@ -897,8 +1152,9 @@ async function getLatestTodayLog(employeeId: string) {
   }
 
   return (
+    <ScreenBackground>
     <ScrollView
-      style={styles.container}
+      style={[styles.container, { backgroundColor: 'transparent' }]}
       contentContainerStyle={styles.content}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
     >
@@ -1144,6 +1400,23 @@ async function getLatestTodayLog(employeeId: string) {
                     );
                   })}
                 </ScrollView>
+                <Text style={styles.sectionLabel}>Hazard Library</Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.jobsiteScroller}>
+                  {HAZARD_LIBRARY.map((hazardItem) => {
+                    const selected = item.hazard_text === hazardItem.hazard;
+                    return (
+                      <TouchableOpacity
+                        key={hazardItem.hazard}
+                        style={[styles.jobsiteChip, selected && styles.jobsiteChipSelected]}
+                        onPress={() => applyHazardSelection(index, hazardItem.hazard)}
+                      >
+                        <Text style={[styles.jobsiteChipText, selected && styles.jobsiteChipTextSelected]}>
+                          {hazardItem.hazard}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </ScrollView>
                 <TextInput
                   style={styles.input}
                   value={item.hazard_text}
@@ -1151,10 +1424,11 @@ async function getLatestTodayLog(employeeId: string) {
                   placeholder="Hazard"
                 />
                 <TextInput
-                  style={styles.input}
+                  style={[styles.input, styles.multilineInput]}
                   value={item.control_text || ""}
                   onChangeText={(value) => updateHazard(index, "control_text", value)}
                   placeholder="Control"
+                  multiline
                 />
                 <TextInput
                   style={styles.input}
@@ -1275,9 +1549,7 @@ async function getLatestTodayLog(employeeId: string) {
             <View style={styles.noticeBox}>
               <Text style={styles.noticeText}>{errorMessage}</Text>
             </View>
-          ) : null}
-
-          {!form ? (
+          ) : !form ? (
             <View style={styles.noticeBox}>
               <Text style={styles.noticeText}>
                 No published FLHA found for your assigned jobsite today.
@@ -1398,6 +1670,7 @@ async function getLatestTodayLog(employeeId: string) {
         </>
       )}
     </ScrollView>
+    </ScreenBackground>
   );
 }
 

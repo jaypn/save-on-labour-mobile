@@ -10,6 +10,7 @@ import {
 import { Card } from '../../components/Card';
 import { ThemedText } from '../../components/themed-text';
 import { LogoHeader } from '../../components/LogoHeader';
+import { ScreenBackground } from '../../components/ScreenBackground';
 
 type PayrollPeriod = {
   id: string;
@@ -25,6 +26,7 @@ type TimeLog = {
   action: "clock_in" | "clock_out";
   created_at: string;
   location_label?: string | null;
+  status?: string | null;
 };
 
 type SessionRow = {
@@ -34,6 +36,7 @@ type SessionRow = {
   clockOut: string;
   hours: number;
   locationLabel: string;
+  status?: string | null;
 };
 
 function formatDateLabel(date: string) {
@@ -79,9 +82,22 @@ function getStatusLabel(status?: string | null) {
     case "rejected":
       return "Rejected";
     case "pending":
-      return "Pending Approval";
+    case null:
+    case undefined:
+      return "Draft";
     default:
-      return status || "No Status";
+      return status;
+  }
+}
+
+function getSessionStatusColor(status?: string | null) {
+  switch (status) {
+    case "approved":
+      return "#10B981";
+    case "rejected":
+      return "#EF4444";
+    default:
+      return "#9CA3AF";
   }
 }
 
@@ -116,6 +132,7 @@ function buildSessions(logs: TimeLog[]): SessionRow[] {
             openClockIn.location_label ||
             log.location_label ||
             "No location recorded",
+          status: openClockIn.status ?? log.status ?? "pending",
         });
       }
 
@@ -180,7 +197,7 @@ export default function TimesheetsScreen() {
 
       const { data: timeLogs, error: timeLogsError } = await supabase
         .from("worker_time_logs")
-        .select("id, employee_id, action, created_at, location_label")
+        .select("id, employee_id, action, created_at, location_label, status")
         .eq("employee_id", employeeRow.id)
         .in("action", ["clock_in", "clock_out"])
         .gte("created_at", startIso)
@@ -210,7 +227,7 @@ export default function TimesheetsScreen() {
 
         const { data: prevTimeLogs, error: prevTimeLogsError } = await supabase
           .from("worker_time_logs")
-          .select("id, employee_id, action, created_at, location_label")
+          .select("id, employee_id, action, created_at, location_label, status")
           .eq("employee_id", employeeRow.id)
           .in("action", ["clock_in", "clock_out"])
           .gte("created_at", prevStartIso)
@@ -268,8 +285,9 @@ export default function TimesheetsScreen() {
   }
 
   return (
+    <ScreenBackground>
     <ScrollView
-      style={styles.container}
+      style={[styles.container, { backgroundColor: 'transparent' }]}
       contentContainerStyle={styles.content}
       refreshControl={
         <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
@@ -348,6 +366,10 @@ export default function TimesheetsScreen() {
                 <ThemedText style={styles.label}>Location</ThemedText>
                 <ThemedText style={styles.value}>{session.locationLabel}</ThemedText>
               </View>
+
+              <View style={[styles.sessionStatusBadge, { backgroundColor: getSessionStatusColor(session.status) }]}>
+                <ThemedText style={styles.sessionStatusText}>{getStatusLabel(session.status)}</ThemedText>
+              </View>
             </Card>
           ))}
         </View>
@@ -366,6 +388,7 @@ export default function TimesheetsScreen() {
         </Card>
       )}
     </ScrollView>
+    </ScreenBackground>
   );
 }
 
@@ -440,6 +463,18 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     color: "#111",
     marginBottom: 28,
+  },
+  sessionStatusBadge: {
+    alignSelf: "flex-start",
+    marginTop: 10,
+    paddingVertical: 4,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+  },
+  sessionStatusText: {
+    color: "#fff",
+    fontSize: 12,
+    fontWeight: "600",
   },
   noticeBox: {
     backgroundColor: "#FFF4E5",

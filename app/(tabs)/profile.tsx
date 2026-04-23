@@ -2,8 +2,7 @@ import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Alert, StyleSheet, TouchableOpacity, View } from "react-native";
 import { ThemedText } from "../../components/themed-text";
-import { LogoHeader } from "../../components/LogoHeader";
-import { Colors, CardStyle } from "../../constants/theme";
+import { LogoHeader } from "../../components/LogoHeader";import { ScreenBackground } from '../../components/ScreenBackground';import { Colors, CardStyle } from "../../constants/theme";
 import { supabase } from "../../lib/supabase";
 
 type Employee = {
@@ -67,8 +66,8 @@ const fullName =
 const email = employee?.email || "worker@test.com";
 
 return (
-	<View style={styles.container}>
-		<LogoHeader />
+	<ScreenBackground>
+	<View style={[styles.container, { backgroundColor: 'transparent' }]}>
 		<View style={styles.card}>
 			<View style={styles.avatar}>
 				<ThemedText type="title" style={styles.avatarText}>
@@ -99,6 +98,7 @@ return (
 			</ThemedText>
 		</TouchableOpacity>
 	</View>
+	</ScreenBackground>
 );
 }
 

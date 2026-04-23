@@ -8,6 +8,7 @@ import {
     TouchableOpacity,
     View,
 } from "react-native";
+import { ScreenBackground } from "../components/ScreenBackground";
 import { supabase } from "../lib/supabase";
 
 const PASSWORD_RESET_REDIRECT_TO = "saveonlabourmobile://set-password";
@@ -73,7 +74,8 @@ Alert.alert(
 }
 
 return (
-<View style={styles.container}>
+<ScreenBackground position="center">
+<View style={[styles.container, { backgroundColor: "transparent" }]}>
 <Text style={styles.title}>Worker Login</Text>
 <Text style={styles.subtitle}>Sign in to continue</Text>
 
@@ -104,6 +106,7 @@ onChangeText={setPassword}
 </Text>
 </TouchableOpacity>
 </View>
+</ScreenBackground>
 );
 }
 

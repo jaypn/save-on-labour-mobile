@@ -16,6 +16,7 @@ import {
 import { Card } from "../../components/Card";
 import { ThemedText } from "../../components/themed-text";
 import { LogoHeader } from "../../components/LogoHeader";
+import { ScreenBackground } from "../../components/ScreenBackground";
 import { supabase } from "../../lib/supabase";
 
 type WorkerLog = {
@@ -493,16 +494,23 @@ return;
 }
 
 const today = getTodayLocalDate();
+const utcToday = new Date().toISOString().slice(0, 10);
+const datesToTry = utcToday !== today ? [today, utcToday] : [today];
 
-const { data: form, error: formError } = await supabase
-.from("flha_forms")
-.select("id")
-.eq("jobsite_id", site.id)
-.eq("form_date", today)
-.eq("status", "published")
-.maybeSingle();
+let resolvedForm: { id: string } | null = null;
+for (const d of datesToTry) {
+  const { data, error } = await supabase
+    .from("flha_forms")
+    .select("id")
+    .eq("jobsite_id", site.id)
+    .eq("form_date", d)
+    .eq("status", "published")
+    .maybeSingle();
+  if (error) break;
+  if (data) { resolvedForm = data as { id: string }; break; }
+}
 
-if (formError || !form) {
+if (!resolvedForm) {
 setFlhaAcknowledgedToday(false);
 return;
 }
@@ -510,7 +518,7 @@ return;
 const { data: ack, error: ackError } = await supabase
 .from("flha_acknowledgements")
 .select("id")
-.eq("flha_id", form.id)
+.eq("flha_id", resolvedForm.id)
 .eq("employee_id", employeeId)
 .maybeSingle();
 
@@ -872,13 +880,19 @@ if (!isPrivileged()) {
       let flhaNowComplete = !jobsite?.flha_required_before_clock_in;
       if (jobsite?.flha_required_before_clock_in && employee?.id) {
         const today = getTodayLocalDate();
-        const { data: liveForm } = await supabase
-          .from("flha_forms")
-          .select("id")
-          .eq("jobsite_id", jobsite.id)
-          .eq("form_date", today)
-          .eq("status", "published")
-          .maybeSingle();
+        const utcToday = new Date().toISOString().slice(0, 10);
+        const datesToTry = utcToday !== today ? [today, utcToday] : [today];
+        let liveForm: { id: string } | null = null;
+        for (const d of datesToTry) {
+          const { data } = await supabase
+            .from("flha_forms")
+            .select("id")
+            .eq("jobsite_id", jobsite.id)
+            .eq("form_date", d)
+            .eq("status", "published")
+            .maybeSingle();
+          if (data) { liveForm = data as { id: string }; break; }
+        }
 
         if (liveForm) {
           const { data: liveAck } = await supabase
@@ -1008,8 +1022,8 @@ activeOpacity={0.8}
 }
 
 return (
-  <>
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+  <ScreenBackground>
+    <ScrollView style={[styles.container, { backgroundColor: 'transparent' }]} contentContainerStyle={styles.content}>
       <LogoHeader />
 
       {/* Header */}
@@ -1093,11 +1107,15 @@ return (
         </TouchableOpacity>
       )}
       {!isPrivileged() && !isSafetyCompleteForToday() && (
-        <View style={styles.infoBanner}>
+        <TouchableOpacity
+          style={styles.infoBanner}
+          onPress={() => { setPendingClockIn(false); setShowSafetyChecklist(true); }}
+          activeOpacity={0.8}
+        >
           <ThemedText style={styles.infoBannerText}>
-            Complete today’s safety checklist before clocking in.
+            Complete today’s safety checklist before clocking in. Tap here to open it.
           </ThemedText>
-        </View>
+        </TouchableOpacity>
       )}
       {!isPrivileged() && adminLockoutActiveToday && (
         <View style={styles.adminLockBanner}>
@@ -1277,7 +1295,7 @@ disabled={!isSafetyFormComplete() || savingSafety}
 </View>
 </View>
 </Modal>
-</>
+  </ScreenBackground>
 );
 }
 

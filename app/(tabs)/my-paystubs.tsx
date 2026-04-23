@@ -11,6 +11,7 @@ import {
     Text,
 } from "react-native";
 import { LogoHeader } from '../../components/LogoHeader';
+import { ScreenBackground } from '../../components/ScreenBackground';
 import { Card } from '../../components/Card';
 import { ThemedText } from '../../components/themed-text';
 
@@ -116,7 +117,7 @@ setRefreshing(false);
 
 async function openPdf(stub: PaystubRow) {
 if (!stub.file_path) {
-setMessage("PDF not ready yet.");
+setMessage("PDF not available yet. Ask your admin to generate it from the Paystubs page.");
 return;
 }
 
@@ -124,17 +125,17 @@ setOpeningId(stub.id);
 setMessage("");
 
 try {
-const { data } = supabase.storage
+const { data, error } = await supabase.storage
 .from("paystubs")
-.getPublicUrl(stub.file_path);
+.createSignedUrl(stub.file_path, 60 * 10); // 10-min signed URL
 
-if (!data?.publicUrl) {
+if (error || !data?.signedUrl) {
 setMessage("Could not open PDF.");
 setOpeningId(null);
 return;
 }
 
-await Linking.openURL(data.publicUrl);
+await Linking.openURL(data.signedUrl);
 } catch {
 setMessage("Could not open PDF.");
 } finally {
@@ -143,8 +144,9 @@ setOpeningId(null);
 }
 
 return (
+    <ScreenBackground>
     <ScrollView
-        style={styles.screen}
+        style={[styles.screen, { backgroundColor: 'transparent' }]}
         contentContainerStyle={styles.content}
         refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
@@ -185,27 +187,27 @@ return (
                                 {fmtDate(stub.payroll_periods?.start_date)} to {fmtDate(stub.payroll_periods?.end_date)} | Pay date {fmtDate(stub.pay_date)} · {stub.payroll_periods?.status || "processed"}
                             </ThemedText>
                         </View>
-                        <TouchableOpacity
-                            style={[
-                                styles.pdfButton,
-                                !stub.file_path && styles.disabledButton,
-                            ]}
-                            onPress={() => void openPdf(stub)}
-                            disabled={openingId === stub.id || !stub.file_path}
-                        >
-                            <Text style={styles.pdfText}>
-                                {openingId === stub.id
-                                    ? "..."
-                                    : stub.file_path
-                                    ? "PDF"
-                                    : "-"}
-                            </Text>
-                        </TouchableOpacity>
+                        {stub.file_path ? (
+                            <TouchableOpacity
+                                style={styles.pdfButton}
+                                onPress={() => void openPdf(stub)}
+                                disabled={openingId === stub.id}
+                            >
+                                <Text style={styles.pdfText}>
+                                    {openingId === stub.id ? "Opening…" : "Open PDF"}
+                                </Text>
+                            </TouchableOpacity>
+                        ) : (
+                            <View style={styles.pendingBadge}>
+                                <Text style={styles.pendingText}>PDF Pending</Text>
+                            </View>
+                        )}
                     </View>
                 </Card>
             ))
         )}
     </ScrollView>
+    </ScreenBackground>
 );
 }
 
@@ -251,6 +253,23 @@ messageBox: {
     pdfText: {
         color: '#fff',
         fontWeight: '600',
+    },
+    pendingBadge: {
+        alignSelf: 'center',
+        backgroundColor: '#f1f5f9',
+        borderWidth: 1,
+        borderColor: '#cbd5e1',
+        paddingHorizontal: 12,
+        paddingVertical: 6,
+        borderRadius: 20,
+    },
+    pendingText: {
+        color: '#64748b',
+        fontSize: 13,
+        fontWeight: '500',
+    },
+    disabledButton: {
+        backgroundColor: "#94a3b8",
     },
 loadingText: {
 marginTop: 10,

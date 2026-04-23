@@ -11,6 +11,7 @@ import {
   View,
 } from "react-native";
 import { LogoHeader } from '../../components/LogoHeader';
+import { ScreenBackground } from '../../components/ScreenBackground';
 import { Card } from '../../components/Card';
 import { ThemedText } from '../../components/themed-text';
 import { supabase } from "../../lib/supabase";
@@ -276,7 +277,8 @@ export default function DocumentsScreen() {
   const latestRequests = getLatestRequests(requests);
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
+    <ScreenBackground>
+    <ScrollView style={[styles.container, { backgroundColor: 'transparent' }]} contentContainerStyle={styles.contentContainer}>
       <LogoHeader />
       <ThemedText type="title" style={styles.title}>Documents</ThemedText>
       <Card style={styles.card}>
@@ -356,6 +358,7 @@ export default function DocumentsScreen() {
         })
       )}
     </ScrollView>
+    </ScreenBackground>
   );
 }
 
