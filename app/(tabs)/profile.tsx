@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { Alert, StyleSheet, TouchableOpacity, View } from "react-native";
+import { Alert, Linking, StyleSheet, TouchableOpacity, View } from "react-native";
 import { ThemedText } from "../../components/themed-text";
 import { LogoHeader } from "../../components/LogoHeader";import { ScreenBackground } from '../../components/ScreenBackground';import { Colors, CardStyle } from "../../constants/theme";
 import { supabase } from "../../lib/supabase";
@@ -97,6 +97,14 @@ return (
 				Log Out
 			</ThemedText>
 		</TouchableOpacity>
+		<TouchableOpacity
+			style={styles.deleteLink}
+			onPress={() => Linking.openURL("https://admin.saveonlabourconcrete.com/delete-account")}
+		>
+			<ThemedText style={styles.deleteLinkText}>
+				Request Account & Data Deletion
+			</ThemedText>
+		</TouchableOpacity>
 	</View>
 	</ScreenBackground>
 );
@@ -161,5 +169,15 @@ const styles = StyleSheet.create({
 		color: '#fff',
 		fontSize: 18,
 		fontWeight: '700',
+	},
+	deleteLink: {
+		alignItems: 'center',
+		marginTop: 20,
+		paddingVertical: 8,
+	},
+	deleteLinkText: {
+		color: '#999',
+		fontSize: 13,
+		textDecorationLine: 'underline',
 	},
 });

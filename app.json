@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "save-on-labour-mobile",
+    "name": "Save On Labour",
     "slug": "save-on-labour-mobile",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -10,7 +10,11 @@
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.saveonlabour.mobile"
+      "bundleIdentifier": "com.saveonlabour.mobile",
+      "buildNumber": "1",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "com.saveonlabour.mobile",
@@ -45,6 +49,13 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "ff57c4fc-8c41-4dae-a9ef-e323cfbf9149"
+      }
+    },
+    "owner": "jaypizo"
   }
 }
