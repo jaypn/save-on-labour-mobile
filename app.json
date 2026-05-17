@@ -14,7 +14,8 @@
       "buildNumber": "1",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
-        "NSPhotoLibraryUsageDescription": "Save On Labour uses photo library access so workers can upload admin-requested documents, such as construction tickets, driver's licences, or safety forms, from their existing photos."
+        "NSPhotoLibraryUsageDescription": "Save On Labour uses photo library access so workers can upload admin-requested documents, such as construction tickets, driver's licences, or safety forms, from their existing photos.",
+        "NSLocationWhenInUseUsageDescription": "Save On Labour uses your location when you clock in or out to confirm you are at the assigned jobsite for timesheets and workforce verification."
       }
     },
     "android": {
