@@ -13,7 +13,8 @@
       "bundleIdentifier": "com.saveonlabour.mobile",
       "buildNumber": "1",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSPhotoLibraryUsageDescription": "Save On Labour uses photo library access so workers can upload admin-requested documents, such as construction tickets, driver's licences, or safety forms, from their existing photos."
       }
     },
     "android": {
