@@ -12,6 +12,9 @@ import { ScreenBackground } from "../components/ScreenBackground";
 import { supabase } from "../lib/supabase";
 
 const PASSWORD_RESET_REDIRECT_TO = "saveonlabourmobile://set-password";
+const PASSWORD_EMAIL_URL =
+  process.env.EXPO_PUBLIC_PASSWORD_EMAIL_URL ||
+  "https://admin.saveonlabourconcrete.com/api/auth/password-reset";
 
 export default function LoginScreen() {
 const [email, setEmail] = useState("");
@@ -56,14 +59,33 @@ return;
 
 setLoading(true);
 
-const { error } = await supabase.auth.resetPasswordForEmail(normalizedEmail, {
+let errorMessage = "";
+
+try {
+const response = await fetch(PASSWORD_EMAIL_URL, {
+method: "POST",
+headers: {
+"Content-Type": "application/json",
+},
+body: JSON.stringify({
+email: normalizedEmail,
 redirectTo: PASSWORD_RESET_REDIRECT_TO,
+}),
 });
+
+const data = await response.json().catch(() => ({}));
+
+if (!response.ok) {
+errorMessage = data.error || "Could not send password reset email.";
+}
+} catch (error: any) {
+errorMessage = error?.message || "Could not send password reset email.";
+}
 
 setLoading(false);
 
-if (error) {
-Alert.alert("Reset failed", error.message);
+if (errorMessage) {
+Alert.alert("Reset failed", errorMessage);
 return;
 }
 
